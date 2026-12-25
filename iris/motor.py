@@ -19,11 +19,8 @@ for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS"):
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
-import aviso  # noqa: E402
-import ficha as F  # noqa: E402
-import modem  # noqa: E402
-import peticion  # noqa: E402
-from modem import CP, FS, NS, NU, filtro  # noqa: E402
+from . import aviso, ficha as F, modem, peticion  # noqa: E402
+from .modem import CP, FS, NS, NU, filtro  # noqa: E402
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 A_PICO = 6.0                       # de la SNR media por portadora que mide el modem a la de pico (PEP) en 2,5 kHz

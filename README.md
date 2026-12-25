@@ -78,7 +78,16 @@ pip install -r requirements.txt
 python app.pyw
 ```
 
-`python pruebas_app.py` runs the tests with fake radios and never transmits (it needs `requirements-dev.txt`). `python instalador/fabrica.py` builds the installer. The comments in the code are in Spanish.
+`python -m pruebas.prueba_app` runs the tests with fake radios and never transmits (it needs `requirements-dev.txt`). `python instalador/fabrica.py` builds the installer. The comments in the code are in Spanish.
+
+| Folder | What is in it |
+|---|---|
+| `app.pyw`, `web/` | the window |
+| `iris/` | the signal, sound, radio control and updates |
+| `pruebas/` | tests |
+| `simulacion/` | simulated HF channels and the comparison with Martin M1 |
+| `instalador/` | how the installer is built and released |
+| `docs/` | user guide, signal format and how to release |
 
 ## Licence
 

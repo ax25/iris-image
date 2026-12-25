@@ -225,7 +225,7 @@ def emite(rgb, call, seg=60, papr=6.0, ficha=None, fmt=1):
     Recortar los picos ensucia todas las portadoras por igual, y unas pocas llevan casi toda la imagen (las formas
     grandes): su error se corrige en cada vuelta y el recorte se queda en las que menos se notan y en las vacias.
     """
-    from ficha import codifica
+    from .ficha import codifica
     fb = codifica(ficha) if ficha else None; nf = 0 if fb is None else len(fb) // 16
     mp = Mapa(seg, nf); c, med = img2coef(rgb)
     v = np.sqrt(np.bincount(GRP, c ** 2, NG) / np.bincount(GRP, minlength=NG))
@@ -505,7 +505,7 @@ def recibe(r, seg=60, verb=False, limpia=True, previas=()):
     if not info: return None, d
     call, med, qq, nf, fmt = info; d["fmt"] = fmt; d["call"] = call; d["ficha_enviada"] = nf > 0; d["ficha"] = None
     if nf:
-        from ficha import decodifica
+        from .ficha import decodifica
         mp = Mapa(seg, nf); d["ficha"], d["copias_ficha"] = bloque(mp.ficha, decodifica)
     sg = escalas(qq, fmt); toma = toma or mide(qq, mp, fmt); toma |= dict(call=call, med=med, qq=qq, nf=nf, fmt=fmt)
     otras = suma_tomas(toma, previas); d["toma"], d["suma"] = toma, 1 + len(otras)
@@ -515,5 +515,5 @@ def recibe(r, seg=60, verb=False, limpia=True, previas=()):
     d["var"] = d["w"] / (B + 1) * sg ** 2           # varianza de ruido que queda en coef
     d["cruda"] = coef2img(d["coef"], med)
     if not limpia: return d["cruda"], d
-    from limpieza import limpiar
+    from .limpieza import limpiar
     return coef2img(limpiar(d["coef"], d["var"], d["w"]), med), d

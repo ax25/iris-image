@@ -3,7 +3,7 @@ import json, math, time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from PIL.PngImagePlugin import PngInfo
-from modem import ALF, bits, ent, crc
+from .modem import ALF, bits, ent, crc
 
 CAMPOS = ("destino", "locator", "rsv", "hora", "watts", "ref", "snr", "pide", "num", "nombre")
 LETRAS = " ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚÜÑÇÀÈÒÏ-'.0123456789"      # para el nombre, 6 bits

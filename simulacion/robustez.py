@@ -1,7 +1,8 @@
 import numpy as np
 from multiprocessing import Pool
-import modem,canal
-from compara import tx,psnr
+from iris import modem
+from simulacion import canal
+from simulacion.compara import tx,psnr
 C=[("base",{},0),("desfase +80 Hz",dict(cfo=80),0),("desfase -130 Hz",dict(cfo=-130),0),("reloj +50 ppm",dict(ppm=50),0),("reloj -100 ppm",dict(ppm=-100),0),
 ("3,3 s de ruido antes + 35 Hz + 30 ppm",dict(cfo=35,ppm=30,antes=3.3),0),("entra tarde: pierde 15 s",{},15),("entra tarde: pierde 30 s",{},30),("entra tarde: pierde 45 s",{},45)]
 def f(a):

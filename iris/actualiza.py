@@ -11,7 +11,7 @@ import sys
 import threading
 import urllib.request
 
-from version import REPO, VERSION
+from .version import REPO, VERSION
 
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 DESCARGAS = f"https://github.com/{REPO}/releases/download/"

@@ -15,7 +15,7 @@ import zlib
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.join(AQUI, "lib")]
 TITULO = "IRIS IMAGE"
-from version import REPO, VERSION  # noqa: E402
+from iris.version import REPO, VERSION  # noqa: E402
 
 INSTALADO = getattr(sys, "frozen", False)
 APARTE = os.environ.get("IRIS_IMAGE_DATA")                                  # otra carpeta de datos, para probar o para llevarla en otro disco
@@ -104,8 +104,7 @@ class Api:
     """Lo que la ventana puede pedir. Lo que empieza por _ no se ve desde ella."""
 
     def __init__(self, datos=DATOS):
-        import equipo
-        import motor
+        from iris import equipo, motor
         self._m, self._e, self._datos = motor, equipo, datos
         os.makedirs(datos, exist_ok=True)
         self._aj = dict(DE_SERIE)
@@ -122,7 +121,7 @@ class Api:
         self._aviso = self._fichero = self._nueva = self._comp = None
         self._cerrojo_estado, self._trozos = threading.Lock(), []
         os.makedirs(os.path.join(datos, "disenos"), exist_ok=True)
-        import actualiza
+        from iris import actualiza
         self._act, self._reabre = actualiza.Actualizador(os.path.join(datos, "update"), lambda: self._aj["actualiza"]), False
 
     def _arranca(self):
@@ -666,7 +665,7 @@ def _hay_webview2():
 
 def comprueba(ruta):
     """Para probar el programa ya empaquetado, sin ventana ni radio: una imagen de ida y vuelta por el modem, en otro proceso."""
-    import motor
+    from iris import motor
     from concurrent.futures import ProcessPoolExecutor
     y, x = motor.np.mgrid[:480, :640]
     a = motor.np.stack([x * 255 // 640, y * 255 // 480, 128 + 0 * x], -1).astype("uint8")

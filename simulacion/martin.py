@@ -1,7 +1,7 @@
 """Martin M1 de referencia, con sincronismo de linea ideal (favorable a la SSTV)."""
 import numpy as np
 from PIL import Image
-from modem import FS, filtro
+from iris.modem import FS, filtro
 SY, PO, PX = 4.862e-3, .572e-3, 146.432e-3 / 320
 LIN = SY + PO + 3 * (320 * PX + PO)
 def emite(rgb):

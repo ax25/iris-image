@@ -67,4 +67,13 @@ Desde la 0.2.0 se emite en el formato 1, que aprovecha las celdas que antes sal�
 ## Archivos
 Los datos (ajustes, imágenes, `estado.*` lo último abierto y `disenos/`) están en `%LOCALAPPDATA%\IRIS IMAGE` si el programa está instalado, y en `datos/` si se abre desde el código fuente. La variable `IRIS_IMAGE_DATA` permite usar otra carpeta.
 
-`equipo.py` control de la radio; `motor.py` sonido, receptor, emisor y galería; `modem.py`, `ficha.py`, `aviso.py`, `peticion.py`, `limpieza.py` la señal; `actualiza.py` y `version.py` las versiones; `instalador/` cómo se fabrica; `web/` la ventana (`app.js` registro y respuestas, `editor.js` editor, `efectos.js` estilos, efectos y marcos). `pruebas_app.py` lo prueba todo con radios falsas, sin emitir (`ventana` abre la interfaz en el navegador).
+El código, por carpetas; todo se ejecuta desde la raíz:
+
+| Carpeta | Qué hay |
+|---|---|
+| `app.pyw` y `web/` | la ventana: `app.js` registro y respuestas, `editor.js` editor, `efectos.js` estilos, efectos y marcos |
+| `iris/` | el programa: `modem.py`, `ficha.py`, `aviso.py`, `peticion.py` y `limpieza.py`, la señal; `motor.py`, sonido, receptor, emisor y galería; `equipo.py`, control de la radio; `actualiza.py` y `version.py`, las versiones |
+| `pruebas/` | `python -m pruebas.prueba_app` lo prueba todo con radios falsas, sin emitir; con `ventana` abre la interfaz en el navegador |
+| `simulacion/` | canales de HF simulados y comparación con Martin M1: `python -m simulacion.compara 60` |
+| `instalador/` | cómo se fabrica y se publica |
+| `docs/` | guía de uso, formato de la señal y cómo publicar, en inglés |

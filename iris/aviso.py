@@ -1,7 +1,7 @@
 """Cabecera audible: aviso de tonos dobles propio del modo e indicativo en CW, antes de la imagen."""
 import numpy as np
-import modem
-from modem import FS
+from . import modem
+from .modem import FS
 # Aviso "codigo": parejas de tonos puros consonantes (tono grave, tono agudo, duracion s, silencio s)
 MELODIA = ((392.0, 659.3, .09, .03), (440.0, 698.5, .09, .03), (392.0, 659.3, .09, .03), (523.3, 784.0, .16, .05),
            (440.0, 698.5, .09, .03), (523.3, 784.0, .38, 0))

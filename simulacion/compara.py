@@ -2,11 +2,12 @@
 import sys,json,numpy as np
 from multiprocessing import Pool
 from PIL import Image
-import modem,canal,martin
+from iris import modem
+from simulacion import canal,martin
 IM=[f"C:/Windows/Web/Wallpaper/Theme{t}.jpg" for t in ("A/img21","B/img25","C/img30")]
 SN=(-3,0,5,10,20,30); SEM=4
 psnr=lambda a,b:10*np.log10(255**2/np.mean((a.astype(float)-b)**2))
-MODOS=[m if m=="martin" else int(m) for m in sys.argv[1:]] or ["martin",60,30]   # p. ej.: python compara.py 60
+MODOS=[m if m=="martin" else int(m) for m in sys.argv[1:]] or ["martin",60,30]   # p. ej.: python -m simulacion.compara 60
 TX={}
 def tx(i,m):
     if (i,m) not in TX:

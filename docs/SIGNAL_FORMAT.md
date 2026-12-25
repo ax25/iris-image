@@ -1,6 +1,6 @@
 # IRIS IMAGE signal format
 
-Format 1, used by IRIS-30s and IRIS-60s. Format 0, the one of version 0.1.0, differs only in the plan (see [Picture](#picture)); this version still reads it, but 0.1.0 cannot read format 1. The reference is the code: `modem.py` (picture), `ficha.py` (details), `peticion.py` (short messages) and `aviso.py` (audible preamble). Where the text and the code differ, the code is right.
+Format 1, used by IRIS-30s and IRIS-60s. Format 0, the one of version 0.1.0, differs only in the plan (see [Picture](#picture)); this version still reads it, but 0.1.0 cannot read format 1. The reference is the code, in `iris/`: `modem.py` (picture), `ficha.py` (details), `peticion.py` (short messages) and `aviso.py` (audible preamble). Where the text and the code differ, the code is right.
 
 ## Physical layer
 

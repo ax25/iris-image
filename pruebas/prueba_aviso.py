@@ -1,8 +1,9 @@
 import numpy as np
 from multiprocessing import Pool
-from demo import carta
-from compara import psnr
-import modem,canal,aviso
+from simulacion.demo import carta
+from simulacion.compara import psnr
+from iris import modem,aviso
+from simulacion import canal
 TX={}
 def f(a):
     seg,s,ch,cfo,av,k=a; im=carta()

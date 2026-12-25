@@ -1,4 +1,4 @@
-"""Fabrica el instalador de la version que diga version.py:  python instalador/fabrica.py   ->  dist/IRIS-IMAGE-Setup-x.y.z.exe"""
+"""Fabrica el instalador de la version que diga iris/version.py:  python instalador/fabrica.py   ->  dist/IRIS-IMAGE-Setup-x.y.z.exe"""
 import importlib.metadata as im
 import json
 import os
@@ -10,7 +10,7 @@ import tempfile
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RAIZ)
 sys.path.insert(0, RAIZ)
-from version import VERSION  # noqa: E402
+from iris.version import VERSION  # noqa: E402
 
 # las licencias de lo que viaja dentro
 with open("THIRD_PARTY.txt", "w", encoding="utf8", newline="\n") as f:

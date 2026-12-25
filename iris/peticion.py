@@ -3,8 +3,8 @@
 Usa las mismas portadoras que la imagen, con otros pilotos (no se confunden) y el mensaje repetido 15 veces.
 """
 import numpy as np
-import modem
-from modem import ALF, CP, FS, K0, KC, NCALL, NK, NS, NU, PB, bits, conv, crc, ent, filtro, viterbi
+from . import modem
+from .modem import ALF, CP, FS, K0, KC, NCALL, NK, NS, NU, PB, bits, conv, crc, ent, filtro, viterbi
 TIPOS = ("", "PSE HD", "PSE AGN", "REPORT")      # hasta 8
 
 N = 125                                # simbolos: 3 s
@@ -54,7 +54,7 @@ def emite(de, a, pide, num=None, snr=None, rsv=None, papr=5.0):
 
 def emision(de, a, pide, num=None, snr=None, rsv=None):
     """Con el indicativo en CW delante; al final lo lleva el propio mensaje."""
-    import aviso
+    from . import aviso
     x = emite(de, a, pide, num, snr, rsv); p = np.quantile(abs(x), .9999) * aviso.NIVEL
     return np.r_[.7 * p * aviso.cw("DE " + de), aviso._sil(.1), x]
 

@@ -7,8 +7,8 @@ import sys
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(RAIZ)
 sys.path.insert(0, RAIZ)
-from actualiza import numeros  # noqa: E402
-from version import VERSION  # noqa: E402
+from iris.actualiza import numeros  # noqa: E402
+from iris.version import VERSION  # noqa: E402
 
 
 def notas(v):
@@ -34,9 +34,9 @@ if __name__ == "__main__":
         sys.exit(f"Falta la seccion «## {v}» en CHANGELOG.md")
     if f"v{v}" in git("tag").split():
         sys.exit("Esa version ya existe")
-    with open("version.py", encoding="utf8", newline="") as f:
+    with open("iris/version.py", encoding="utf8", newline="") as f:
         s = f.read()
-    with open("version.py", "w", encoding="utf8", newline="") as f:
+    with open("iris/version.py", "w", encoding="utf8", newline="") as f:
         f.write(re.sub(r'VERSION = "[^"]*"', f'VERSION = "{v}"', s))
     git("add", "-A")
     if git("status", "--porcelain"):

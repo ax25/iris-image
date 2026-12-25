@@ -1,14 +1,15 @@
 """Pruebas de la aplicacion, con un Thetis falso y sin sonar ni emitir nada.
-python pruebas_app.py            todas        python pruebas_app.py Recepcion   un grupo
-python pruebas_app.py ventana    la ventana en el navegador (puerto 47831), con lo mismo falso"""
+python -m pruebas.prueba_app            todas        python -m pruebas.prueba_app Recepcion   un grupo
+python -m pruebas.prueba_app ventana    la ventana en el navegador (puerto 47831), con lo mismo falso"""
 import base64, importlib.machinery, importlib.util, io, json, os, sys, tempfile, threading, time, unittest, wave
 import numpy as np
 from PIL import Image
-AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
-import motor, equipo, aviso, canal
+AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from iris import motor, equipo, aviso
+from simulacion import canal
 def app():
     l = importlib.machinery.SourceFileLoader("app_hf", os.path.join(AQUI, "app.pyw")); m = importlib.util.module_from_spec(importlib.util.spec_from_loader("app_hf", l)); l.exec_module(m); return m
-from fotos_prueba import imagen
+from pruebas.fotos_prueba import imagen
 def foto(): return imagen("montana")
 def url(a=None):
     b = io.BytesIO(); Image.fromarray(foto() if a is None else a).save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
@@ -186,7 +187,7 @@ class Recepcion(Base):
         s.assertEqual(sumas, [1, 2, 2, 1]); a.quita(n[0]["id"]); s.assertEqual(len(a._gal.tomas()), 3); json.dumps(a.estado(0, 0))
     def test_mensajes(s):
         """Un informe, una imagen y una peticion pegada detras: entra todo, una vez, y la peticion encuentra la imagen que pide."""
-        import peticion as p
+        from iris import peticion as p
         x = np.r_[p.emision("F4XYZ", "N0CALL", "REPORT", 11, 18, "595"), np.zeros(36000), aviso.emision(foto(), "EA3GNU", 30, ficha={"num": 4}), np.zeros(9000), p.emision("F4XYZ", "N0CALL", "PSE AGN", 7, 2), np.zeros(24000), p.emision("G0ABC", "F4XYZ", "PSE HD")]
         a = s.nueva(); ids = [a._gal.mete(b"x", dict(tipo="tx", t=n, call="N0CALL", seg=60, ficha={"num": n})) for n in (7, 11)]; r = s.graba(canal.pasa(x, "moderado", 5, 3, cfo=60, antes=3).real, 12000); a._abre_wav(r); s.espera(lambda: a._fichero is None, 100)
         v = [d for d in a._gal.lista() if d["tipo"] == "rx"]; s.assertEqual(sorted((d["call"], d["msj"]["pide"], d["msj"]["num"], d["msj"]["snr"], d["msj"]["rsv"], d["img"]) for d in v if "msj" in d), sorted([("F4XYZ", "PSE AGN", 7, 2, None, ids[0]), ("F4XYZ", "REPORT", 11, 18, "595", ids[1]), ("G0ABC", "PSE HD", None, None, None, None)]))
@@ -280,7 +281,8 @@ class Registro(Base):
 class Actualizar(Base):
     """Con un GitHub de mentira en este PC. No instala nada: apunta la orden que daria."""
     def setUp(s):
-        import actualiza as A, hashlib, http.server
+        import hashlib, http.server
+        from iris import actualiza as A
         s.A, s.exe, s.ordenes = A, os.urandom(300000), []; s.d = tempfile.mkdtemp(prefix="hf_"); s.cambio = {}; s.pedido = []
         class G(http.server.BaseHTTPRequestHandler):
             def do_GET(h):
@@ -309,7 +311,7 @@ class Actualizar(Base):
         s.cambio = {}; a = s.mira(); open(a.ruta, "ab").write(b"x"); s.assertFalse(a.instala(True)); s.assertEqual(s.ordenes, [])
     def test_app(s):
         """La version sale en la ventana; reiniciar cierra y luego instala; apagadas, al cerrar no instala."""
-        a = s.nueva(); from version import VERSION; s.assertEqual(a.inicio()["version"], VERSION); s.assertIn("error", a.reinicia()); a._act = s.mira(); cerrada = []; a._ventana = type("V", (), {"destroy": lambda q: cerrada.append(1), "native": None})()
+        a = s.nueva(); from iris.version import VERSION; s.assertEqual(a.inicio()["version"], VERSION); s.assertIn("error", a.reinicia()); a._act = s.mira(); cerrada = []; a._ventana = type("V", (), {"destroy": lambda q: cerrada.append(1), "native": None})()
         s.assertEqual(a.estado(0, 0)["act"]["nueva"], "1.4.0"); a._tx = {}; a._tx = {"que": "tx"}; s.assertIn("error", a.reinicia()); a._tx = None; s.assertEqual(a.reinicia(), {}); s.assertEqual(cerrada, [1]); a._instala(); s.assertIn("/REABRE=1", s.ordenes.pop())
         a._reabre = False; a.ajusta({"actualiza": False}); a._instala(); s.assertEqual(s.ordenes, []); a.ajusta({"actualiza": True}); a._instala(); s.assertEqual(len(s.ordenes), 1)
 

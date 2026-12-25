@@ -4,7 +4,7 @@ El receptor sabe la varianza de ruido de cada coeficiente global. Con ella se ca
 ruido cae en cada frecuencia de los bloques locales, y se atenua solo lo que no lo supera.
 """
 import numpy as np
-from modem import W, H
+from .modem import W, H
 
 def _dl(n):
     k = np.arange(n)[:, None]; m = np.sqrt(2 / n) * np.cos(np.pi * (2 * np.arange(n)[None] + 1) * k / (2 * n)); m[0] /= np.sqrt(2)

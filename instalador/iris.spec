@@ -2,7 +2,7 @@
 import os, sys
 RAIZ = os.path.dirname(SPECPATH)
 sys.path.insert(0, RAIZ)
-from version import VERSION
+from iris.version import VERSION
 from PyInstaller.utils.win32.versioninfo import FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo
 
 n = tuple(map(int, VERSION.split("."))) + (0,)

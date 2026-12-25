@@ -1,4 +1,4 @@
-"""Paisajes dibujados por codigo, para probar y ensenar el programa sin usar fotos de nadie.  python fotos_prueba.py carpeta"""
+"""Paisajes dibujados por codigo, para probar y ensenar el programa sin usar fotos de nadie.  python -m pruebas.fotos_prueba carpeta"""
 import functools
 import os
 import sys

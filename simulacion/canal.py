@@ -1,6 +1,6 @@
 """Canal HF de Watterson (dos caminos iguales, dispersion Doppler gaussiana) + ruido."""
 import numpy as np
-from modem import FS, filtro
+from iris.modem import FS, filtro
 CANALES = {"sin fading": (0, 0), "tranquilo": (.5, .1), "moderado": (1, .5), "perturbado": (2, 1)}
 def _gan(n, dop, rng):
     fs = 50; m = int(n / FS * fs) + 400; f = np.fft.fftfreq(m, 1 / fs); s = dop / 2
