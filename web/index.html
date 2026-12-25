@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" class="espera"><meta charset="utf-8"><title>IRIS IMAGE</title><link rel="stylesheet" href="style.css">
+<canvas id="amb" width="32" height="24"></canvas>
+<header id="alto"><div><button id="radio"><canvas id="ojo" width="76" height="76"></canvas><b></b></button></div>
+  <div id="modo" role="group" aria-label="Mode"><button data-m="log"><span>Receive</span><small></small></button><button data-m="edit"><span>Transmit</span></button></div>
+  <div id="der"><button id="ver" class="sutil" title="About IRIS IMAGE"></button><button id="baj" class="sutil">Settings</button><button id="alto2" class="stop" hidden>Stop</button></div></header>
+<aside id="iz"><div id="cab"><h2>Log</h2><small></small><button id="viejos" class="sutil" hidden></button><button id="vacia" class="sutil" title="Empty this list. Nothing is deleted: you can bring it back">Clear</button></div><div id="lista"></div><button id="wav" class="sutil">Open recording</button></aside>
+<main>
+  <div id="pills" class="fila"></div>
+  <div id="marco"><div id="hoja" hidden><canvas id="lienzo" width="640" height="480" tabindex="0"></canvas><div id="caja" hidden><i data-h="tam" style="left:0;top:0"></i><i data-h="tam" style="left:100%;top:0"></i><i data-h="tam" style="left:0;top:100%"></i><i data-h="tam" style="left:100%;top:100%"></i><i data-h="an" class="an" style="left:0;top:50%"></i><i data-h="an" class="an" style="left:100%;top:50%"></i><i data-h="gira" class="gi"></i></div></div><canvas id="iris" width="600" height="600" hidden></canvas><img id="foto" hidden alt=""><div id="vacio"></div><div id="soltar" hidden>Drop the photo here</div></div>
+  <div id="est"></div>
+</main>
+<aside id="de">
+  <div id="cuerpo"><div id="dis"></div><div id="prx" hidden></div></div>
+  <div id="pie">
+    <form id="ficha" class="frase" autocomplete="off" spellcheck="false"><p><input name="destino" maxlength="10" aria-label="To" placeholder="CQ"> DE <b id="txa"></b><button type="button" id="acq" class="sutil">Call CQ</button></p><p id="rep"><input name="snr" maxlength="3" aria-label="SNR in dB" placeholder="?"> dB, RSV <input name="rsv" maxlength="3" aria-label="RSV" placeholder="?"></p></form>
+    <div id="seg" role="group" aria-label="Mode and duration"><button data-s="30" title="Shorter; needs a stronger signal">IRIS-30s</button><button data-s="60" title="More detail, and better with weak signals">IRIS-60s</button></div>
+    <div id="aviso"></div><div id="acc"></div></div>
+</aside>
+<dialog id="dlg"><form method="dialog"><h2>Settings</h2>
+  <label>Your callsign<input name="indicativo" maxlength="10"></label><label>Your locator<input name="locator" maxlength="6"></label><label>Your name<input name="nombre" maxlength="12"></label><label>Your power, W<input name="watts" maxlength="6"></label><hr>
+  <label>Receive audio from<select name="entrada"></select></label><label>Transmit audio to<select name="salida"></select></label><label>Transmit level<span><input name="nivel" type="range" min="1" max="100"><em></em></span></label><hr>
+  <label>Transmit control<select name="control"><option value="tci">TCI (Thetis, ExpertSDR)</option><option value="cat">CAT, Kenwood commands</option><option value="hamlib">Hamlib (rigctld)</option><option value="serial">Serial line, RTS or DTR</option><option value="vox">VOX or manual</option></select></label>
+  <label data-de="tci">TCI address<input name="tci"></label>
+  <label data-de="cat">Port or address<input name="cat" list="pcat"><datalist id="pcat"></datalist></label><label data-de="cat">Speed, for serial ports<select name="baudios"><option>4800</option><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select></label>
+  <label data-de="hamlib">rigctld address<input name="hamlib"></label>
+  <label data-de="serial">Serial port<select name="puerto"></select></label><label data-de="serial">Line<select name="linea"><option>RTS</option><option>DTR</option></select></label>
+  <label data-de="tci cat hamlib">Check the band plan<select name="plan"><option value="r1">IARU Region 1</option><option value="no">Do not check</option></select></label>
+  <p class="g" id="acon"></p>
+  <p id="amal"></p><div class="fin"><button value="no" class="sutil" formnovalidate>Cancel</button><button type="button" id="aok" class="t">Save</button></div></form></dialog>
+<dialog id="da"><form method="dialog"><h2>IRIS IMAGE</h2><p class="g">Version <b id="av"></b></p>
+  <p>Pictures by radio, in the spirit of SSTV: a modern signal, the structure of a real QSO, and a simple, modern interface.</p>
+  <p>It was created as an experiment by <b>EA3GNU</b>. It is free software, under the GNU GPL 3 licence and with no warranty.</p>
+  <p class="enl"><button type="button" class="sutil" data-l="guia">User guide</button><button type="button" class="sutil" data-l="web">Project page</button><button type="button" class="sutil" data-l="version">What is new</button><button type="button" class="sutil" data-l="avisos">Report a problem</button><button type="button" class="sutil" data-l="datos">Data folder</button></p><hr>
+  <label>Update automatically<input type="checkbox" id="aau"></label>
+  <p id="act" class="g"></p>
+  <div class="fin"><button value="no" class="sutil">Close</button><button type="button" id="abu" class="t"></button></div></form></dialog>
+<dialog id="dq"><form method="dialog"><h2>Remove this item?</h2><p class="g" id="dqt"></p><div class="fin"><button value="no" class="sutil">Cancel</button><button value="si" class="no">Remove</button></div></form></dialog>
+<dialog id="dn"><form method="dialog"><h2>Save design</h2><label>Name<input name="nombre" maxlength="30" autocomplete="off"></label><p class="g">It will appear in Templates, with its photo.</p><div class="fin"><button value="no" type="button" class="sutil" onclick="this.closest('dialog').close('no')">Cancel</button><button value="si" class="t">Save</button></div></form></dialog>
+<input type="file" id="fich" accept="image/*" hidden><script src="efectos.js"></script><script src="editor.js"></script><script src="app.js"></script></html>
