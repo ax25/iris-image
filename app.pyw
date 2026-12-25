@@ -419,6 +419,24 @@ class Api:
         self._puede()
         self._empieza("tx", call, f, rgb, seg, url[2:] if url.startswith("g:") else None)
 
+    @_dice
+    def previa(self, url, ficha, seg):
+        """Como llegaria con una senal perfecta. No suena ni emite; sin indicativo o con un dato a medias tambien vale."""
+        if seg not in (30, 60):
+            raise ValueError("Duration must be 30 or 60 s")
+        try:
+            call = self._m.indicativo(self._aj["indicativo"])
+        except ValueError:
+            call = "N0CALL"
+        try:
+            f = self._m.prepara_ficha(ficha)
+        except ValueError:
+            f = {}
+        png = self._pide(self._m.previa, self._rgb(url), call, seg, f)
+        if not png:
+            raise ValueError("The preview could not be made")
+        return {"png": "data:image/png;base64," + base64.b64encode(png).decode()}
+
     def _corto(self, d):
         """Mensaje corto: PSE HD, PSE AGN o REPORT, para quien y sobre que imagen."""
         call = self._m.indicativo(self._aj["indicativo"])

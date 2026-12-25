@@ -500,6 +500,13 @@ def audio(rgb, call, seg, ficha):
     return x / abs(x).max() * .9
 
 
+def previa(rgb, call, seg, ficha):
+    """Lo mejor que puede llegar: la emision real leida por el receptor real, sin canal ni ruido. PNG, o None."""
+    x = np.pad(modem.emite(rgb, call, seg, ficha=ficha or None).real, modem.FS // 2)
+    im, _ = modem.recibe(x, seg)
+    return None if im is None else _png(im)
+
+
 def audio_mensaje(*a):
     """Mensaje corto a 12 kHz, con el pico en 0,9."""
     x = peticion.emision(*a).real

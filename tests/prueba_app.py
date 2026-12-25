@@ -95,6 +95,12 @@ class Emision(Base):
         t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); t.tx = False; t.con.send("trx:0,false;"); s.assertIn("was cut", s.fin(a)["error"]); s.assertEqual(a._gal.lista(), [])
     def test_se_cae_la_conexion(s):
         t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); t.con.close(); s.assertIn("error", s.fin(a)); s.espera(lambda: not t.tx); s.assertFalse(t.tx)
+    def test_previa(s):
+        """Se ve lo mejor que puede llegar en cada modo, sin sonar ni tocar la radio ni el registro."""
+        t = ThetisFalso(); a = s.nueva(t); a._aj["indicativo"] = ""; o = foto(); rng = np.random.default_rng(1); o = np.uint8(np.clip(o + np.kron(rng.normal(size=(120, 160, 1)), np.ones((4, 4, 1))) * 25, 0, 255)); e = []
+        for g in (30, 60):
+            r = a.previa(url(o), {"num": "mal"}, g); im = np.asarray(Image.open(io.BytesIO(base64.b64decode(r["png"].split(",")[1])))); s.assertEqual(im.shape, (480, 640, 3)); e.append(np.mean((im - o.astype(float)) ** 2))
+        s.assertLess(e[1], e[0]); s.assertLess(e[0], 500); s.assertIn("error", a.previa(url(o), {}, 45)); s.assertEqual((s.toca, t.dicho, a._gal.lista(), a._tx), ([], [], [], None))
     def test_mensaje(s):
         t = ThetisFalso(); a = s.nueva(t); i = a._gal.mete(motor._png(foto()), dict(tipo="rx", t=1, call="F4XYZ", seg=60, snr=3, cfo=0, ficha={"num": 11}, sin_ficha=False, suma=1)); M = dict(a="f4xyz", pide="REPORT", num="11", snr="3", rsv="485")
         for k, v in (("pide", "OTRA"), ("pide", ""), ("rsv", "9x"), ("a", ""), ("a", "CQ"), ("num", "300"), ("snr", "muy")): s.assertTrue(a.mensaje({**M, k: v}, i).get("error"), (k, v))

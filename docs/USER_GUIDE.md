@@ -40,7 +40,7 @@ When something arrives it says **Signal detected**: sometimes already with the o
 
 ### The log
 
-Newest at the bottom. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture.
+Newest at the top. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture.
 
 **Clear** empties the list without deleting anything. **Show older** brings it all back. Cleared pictures still count to add up repeats.
 
@@ -55,6 +55,7 @@ If somebody asks you to repeat a picture, the main button prepares exactly the s
 What you see is exactly what is sent. At the bottom right: who it is for (**Call CQ** goes back to CQ), **IRIS-30s** or **IRIS-60s**, and the orange button with the total time.
 
 - **IRIS-30s** is quicker: good signals, busy frequencies. **IRIS-60s** has more detail and copes better with weak signals and fading.
+- **Preview**, under the orange button, shows how the picture would arrive in each mode with a perfect signal: the real transmission, read by the real receiver, with no noise. Switch between **Original**, **IRIS-30s** and **IRIS-60s** to compare. On the air it can arrive like that or worse, never better. It does not transmit.
 - **Change photo**: you can also drop or paste one. **Crop**: framing, rotation, mirror, or a plain background.
 - **Text**: 20 styles; each text is a layer. The corners change the size, the sides the width, and the orange dot rotates it. **Fit** makes it as big as possible. **Your call**, **Their call**, **Locator** and **Report** insert values that update themselves. When you reply, a text that starts with CQ changes by itself to "F4XYZ DE EA3GNU", and moves or shrinks if it no longer fits. The design keeps the CQ, and **Call CQ** brings it back. A CQ in the middle of a sentence is left alone.
 - **Effects**, **Frame** and **Templates**, where you can also save your own designs.

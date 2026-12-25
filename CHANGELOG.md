@@ -1,5 +1,10 @@
 # Changes
 
+## Next version
+
+- **Preview**, in Transmit: how the picture would arrive in IRIS-30s and in IRIS-60s with a perfect signal, to compare with the original.
+- The log shows the newest at the top.
+
 ## 0.2.0
 
 - **New signal format.** More detail in the same time, above all with a good signal: cells that used to go empty now carry picture. This version also reads pictures from 0.1.0, but 0.1.0 cannot read the new ones: both stations should update.

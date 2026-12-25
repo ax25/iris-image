@@ -32,13 +32,13 @@ function oida(d) {                                                            //
   const v = gal.filter(x => x.tipo === "rx" && x.t > d.t && para(x) === yo() && (x.msj ? x.img === d.id && x.msj.snr != null : x.ficha?.snr != null && (para(d) === "CQ" || para(d) === x.call) && !gal.some(y => y.tipo === "tx" && !y.msj && y.t > d.t && y.t < x.t)))
   return v.length ? { snr: v[0].msj ? v[0].msj.snr : v[0].ficha.snr, call: v[0].call } : null
 }
-function lista(alFinal) {
-  const L = $("#lista"), marca = modo() === "disena" ? E.e.suya?.id : r ? r.id : sel, abajo = L.scrollHeight - L.scrollTop - L.clientHeight < 60, ver = gal.filter(d => !d.viejo), v = ver.slice(0, 300).reverse(), ocultos = gal.length - ver.length
+function lista(arriba) {                                                      // lo mas nuevo, arriba
+  const L = $("#lista"), marca = modo() === "disena" ? E.e.suya?.id : r ? r.id : sel, y = L.scrollTop, fija = arriba || y < 30 ? null : [...L.children].find(e => e.dataset.i && e.offsetTop + e.offsetHeight > L.offsetTop + y), dy = fija && fija.offsetTop - y, ver = gal.filter(d => !d.viejo), v = ver.slice(0, 300), ocultos = gal.length - ver.length
   let h = v.map(d => { const o = oida(d), s = d.tipo === "rx" ? d.snr : o?.snr; return `<div class="q ${clase(d)} ${marca === d.id ? "on" : ""} ${nuevos.has(d.id) ? "nue" : ""}" data-i="${d.id}" tabindex="0" ${o ? `title="${esc(o.call)} received it at ${o.snr} dB"` : ""}>${d.msj ? `<div class="tx">${QUE[d.msj.pide]}</div>` : `<img src="/g/${d.id}.png" loading="lazy" alt="">`}<div class="l"><span>${cruce(d)}</span><b>${esc(d.call)}</b><p>${esc(dice(d))}</p></div><div class="h">${hoy(d.t) ? hm(d.t) : dia(d.t)}</div><div class="n">${s != null ? db(s) : ""}</div></div>` }).join("")
-  const w = est.vivo; if (w) { const d = { ...w, tipo: "rx" }; h += `<div class="q ${clase(d)} ${modo() === "vivo" ? "on" : ""}" data-i="" tabindex="0"><img src="/vivo/0.png?${w.version}" alt=""><div class="l"><span>${cruce(d)}</span><b>${esc(w.call)}</b><p>Receiving</p></div><div class="h">${hm(Date.now() / 1000)}</div><div class="n">${w.snr != null ? db(w.snr) : ""}</div></div>` }
+  const w = est.vivo; if (w) { const d = { ...w, tipo: "rx" }; h = `<div class="q ${clase(d)} ${modo() === "vivo" ? "on" : ""}" data-i="" tabindex="0"><img src="/vivo/0.png?${w.version}" alt=""><div class="l"><span>${cruce(d)}</span><b>${esc(w.call)}</b><p>Receiving</p></div><div class="h">${hm(Date.now() / 1000)}</div><div class="n">${w.snr != null ? db(w.snr) : ""}</div></div>` + h }
   pon(L, h || `<p class="nada">${ocultos ? "Nothing new yet." : "What you send and receive appears here."}</p>`)
   $("#cab small").textContent = ver.length || ""; $("#vacia").hidden = !ver.length; $("#viejos").hidden = !ocultos; $("#viejos").textContent = `Show ${ocultos} older`
-  if (alFinal || abajo) L.scrollTop = 1e9
+  const m = fija && [...L.children].find(e => e.dataset.i === fija.dataset.i); L.scrollTop = m ? m.offsetTop - dy : fija ? y : 0      // si se estaba mirando mas abajo, no se mueve
 }
 function elige(i, mio = true) {                                               // mio: lo ha elegido la persona, y entonces no se cambia solo
   sel = i || null; sigue = !(mio && sel); r = null; nuevos.delete(sel); ve("log")
@@ -168,12 +168,12 @@ function refresca() {
   const solo = m === "vivo" && !v
   document.body.className = (solo ? "solo " : "") + (aire ? "tx" : "")
   if (e) {
-    dur = seg; dura = `${seg + 9} s`; h = sale("emite", E.hay ? "" : "disabled")
+    dur = seg; dura = `${seg + 9} s`; h = sale("emite", E.hay ? "" : "disabled") + (E.hay ? `<div class="mas">${bot("previa", "Preview", "sutil")}</div>` : "")
     if (!E.hay) vac = `<div><b>Start with a photo</b>Choose it, drop it here or paste it</div><div><button class="t" data-a="foto">Choose photo</button><button data-a="color">Plain color</button></div>`
   } else if (m === "listo") {
     const i = r.misma || de(r.img)?.id; if (i) src = `/g/${i}.png`; else vac = `<div><b>${esc(corto(mensajeDe()))}</b></div>`
     if (r.misma) { dur = r.seg; dura = `${r.seg + 9} s`; h = sale("repite") } else { dura = "7 s"; h = sale("mensaje") }
-    h += `<div class="mas">${bot("vuelve", "Cancel", "sutil")}</div>`
+    h += `<div class="mas">${r.misma ? bot("previa", "Preview", "sutil") : ""}${bot("vuelve", "Cancel", "sutil")}</div>`
   } else if (d) {                                                             // mirar: desde aqui no se emite nada, solo se prepara
     const otra = repite(d), tuya = d.tipo === "tx" || propia(d), p = d.msj ? "" : bot("guarda", "Save picture", "sutil"), a = [], g = "t uno"
     if (foto(d)) src = `/g/${foto(d)}.png`; else vac = `<div><b>${esc(dice(d))}</b></div>`
@@ -204,11 +204,25 @@ function recibe(v, m, tx) {                                                    /
   b.className = llega ? "llega" : m === "vivo" || m === "mira" && sigue ? "on" : m === "mira" ? "mira" : ""; b.style.setProperty("--x", v ? Math.min(100, v.s / v.seg * 100) + "%" : "0%"); b.title = llega ? "Watch it live" : n ? `${n} new` : m === "mira" ? "Back to live reception" : ""
   const [a, c] = b.children; if (a.textContent !== t) a.textContent = t; if (c.textContent !== q) c.textContent = q; if (n) b.dataset.n = n; else delete b.dataset.n
 }
+// ---------- como llegaria, como mucho: la emision de verdad leida por el receptor, sin ruido ni canal
+let pv = null
+async function previa() {
+  const p = pv = { ve: r ? r.seg : seg }; if (r) p[0] = `/g/${r.misma}.png`; else { await E.listaSuya(); p[0] = E.exporta() }
+  if (pv !== p) return; const u = r ? "g:" + r.misma : p[0], f = r ? otraVez() : ficha(); pintaPrevia(); $("#dp").showModal()
+  for (const s of [p.ve, 90 - p.ve]) api.previa(u, f, s).then(x => x, e => ({ error: String(e) })).then(x => { p[s] = x?.png || ""; p["e" + s] = x?.error || "The preview could not be made"; if (pv === p) pintaPrevia() })
+}
+function pintaPrevia() {
+  const s = pv.ve, u = pv[s], im = $("#dp img"); im.src = u || pv[0]; im.className = u ? "" : "va"
+  $("#dp p").textContent = !s ? "What you send" : u ? "The best it can arrive, with a perfect signal" : u === "" ? pv["e" + s] : "Calculating"
+  for (const b of $("#dp .tabs").children) { b.classList.toggle("on", +b.dataset.p === s); b.setAttribute("aria-pressed", +b.dataset.p === s) }
+}
+$("#dp").onclick = ev => { const s = ev.target.dataset.p; if (s === "x") $("#dp").close(); else if (s) { pv.ve = +s; pintaPrevia() } }
+$("#dp").onclose = () => { pv = null; $("#dp img").removeAttribute("src") }
 const pregunta = (q, f) => { const d = $(q); d.returnValue = ""; d.showModal(); d.onclose = () => { if (d.returnValue === "si") f() } }
 $("#alto2").onclick = () => api.para()
 $("#acc").onclick = async ev => {
   const o = ev.target.closest("button"), b = o?.dataset.b, d = de(sel); if (!b) return; if (b === "para") return api.para()
-  if (b === "contesta") return contesta(d); if (b === "otra") return prepara(repite(d)); if (b === "vuelve") return elige(r.id)
+  if (b === "contesta") return contesta(d); if (b === "otra") return prepara(repite(d)); if (b === "vuelve") return elige(r.id); if (b === "previa") return previa()
   if (b === "informa") return prepara({ ...pie(d), que: "REPORT" }); if (b === "pide") return prepara({ ...pie(d), que: "PSE AGN" })
   avisa(""); o.disabled = true; $("#acc")._h = null
   if (b === "emite") { await E.listaSuya(); di(await api.emite(E.exporta(), ficha(), seg)) }
