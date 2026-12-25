@@ -1,6 +1,6 @@
 # Changes
 
-## Next version
+## 0.2.1
 
 - **Preview**, in Transmit: how the picture would arrive in IRIS-30s and in IRIS-60s with a perfect signal, to compare with the original.
 - The log shows the newest at the top, and what you send appears as soon as it starts: Transmitting, and Cancelled if you stop it. The window goes to it. A new message blinks in the log until you open it.
