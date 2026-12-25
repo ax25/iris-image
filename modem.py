@@ -70,7 +70,7 @@ def _paridad(x):
     for d in (8, 4, 2, 1): x = x ^ (x >> d)
     return x & 1
 NBITS = 8 + NCALL * 6 + 24 + NG * 4 + 16    # 3 bits de formato, 5 de tamano de ficha
-FORMATO = 0                      # 0: 640x480. El resto queda reservado (otras resoluciones)
+FORMATOS = (0, 1)                # 640x480. 0: el reparto va por grupos enteros (la 0.1.0); 1: coeficiente a coeficiente. El resto, reservado
 NCOD = (NBITS + KC - 1) * len(_G)
 def conv(b):
     s, o = 0, []
@@ -95,19 +95,20 @@ def bits(v, n): return [(int(v) >> i) & 1 for i in range(n - 1, -1, -1)]
 def ent(b): return int("".join(map(str, b)), 2)
 def crc(b): return zlib.crc32(bytes(int(x) for x in b)) & 0xffff
 
-def cab(call, med, q, nf=0):
-    b = bits(FORMATO, 3) + bits(nf, 5)
+def cab(call, med, q, nf=0, fmt=1):
+    b = bits(fmt, 3) + bits(nf, 5)
     for c in call.upper().ljust(NCALL)[:NCALL]: b += bits(ALF.index(c), 6)
     b += bits(round(med[0]), 8) + bits(round(med[1]) + 128, 8) + bits(round(med[2]) + 128, 8)
     for x in q: b += bits(x, 4)
     return np.array(b + bits(crc(b), 16))
 def leecab(b):
-    if ent(b[-16:]) != crc(b[:-16]) or ent(b[:3]) != FORMATO: return None
+    fmt = ent(b[:3])
+    if ent(b[-16:]) != crc(b[:-16]) or fmt not in FORMATOS: return None
     nf = ent(b[3:8]); b = b[8:]
     call = "".join(ALF[min(ent(b[i * 6:i * 6 + 6]), len(ALF) - 1)] for i in range(NCALL)).strip()
     b = b[NCALL * 6:]
     med = np.array([ent(b[:8]), ent(b[8:16]) - 128, ent(b[16:24]) - 128], float)
-    return call, med, np.array([ent(b[24 + i * 4:28 + i * 4]) for i in range(NG)]), nf
+    return call, med, np.array([ent(b[24 + i * 4:28 + i * 4]) for i in range(NG)]), nf, fmt
 def q2sig(q): return np.where(q == 0, 0, 2.0 ** (q - 1))
 
 
@@ -135,7 +136,7 @@ class Mapa:
         s.slots = rng.permutation(np.r_[2 * d, 2 * d + 1])     # componente real/imag
 
 def reparto(q, S):
-    """Que coeficientes se envian, con cuanta potencia y cuantas veces (determinista desde q)."""
+    """Formato 0. Que grupos se envian, con cuanta potencia y cuantas veces (determinista desde q)."""
     sg = q2sig(q); nc = np.bincount(GRP, minlength=NG); N = 10 ** (-NSNR / 10)
     def plan(mu):
         p = np.maximum(0, N * (sg * mu - 1)); cp = np.clip(np.ceil(p / 2), 1, 40) * (p > 0)
@@ -148,12 +149,56 @@ def reparto(q, S):
     p, cp = plan(a)
     return p * S / (p * nc).sum(), cp
 
-def asigna(q, mp):
-    p, cp = reparto(q, len(mp.slots))
-    idx = np.flatnonzero(cp[GRP] > 0)
-    rep = np.repeat(idx, cp[GRP[idx]])
-    amp = np.sqrt(p[GRP[rep]] / cp[GRP[rep]] / 2)
-    return rep, amp, mp.slots[:len(rep)]
+# Formato 1: decide cada coeficiente, no el grupo entero, para que no queden celdas vacias. Los dos extremos tienen que
+# llegar al mismo resultado hasta la ultima unidad (un coeficiente de mas correria todos los siguientes): por eso las
+# escalas son enteros, en 1/16 de octava, y el nivel se busca en pasos de 1/64.
+def _pesos():
+    """Para cada frecuencia de cada plano y eje: grupo de abajo y peso (0..256) del de arriba, segun el logaritmo."""
+    r = []
+    for (h, w, e) in ((480, 640, EY), (240, 320, EC), (240, 320, EC)):
+        c = np.log1p([(a + min(b, w) - 1) / 2 for a, b in zip(e, e[1:])]); ejes = []
+        for x in (np.log1p(np.arange(h) * 640 / 480), np.log1p(np.arange(w))):
+            i = np.clip(np.searchsorted(c, x, side="right") - 1, 0, len(c) - 2)
+            ejes.append((i, np.clip(np.rint(256 * (x - c[i]) / (c[i + 1] - c[i])), 0, 256).astype(np.int64)))
+        r.append((len(c), *ejes))
+    return r
+_PESOS = _pesos(); NADA = -9999
+def niveles(q):
+    """Escala de cada coeficiente en 1/16 de octava: la de su grupo, suavizada hacia los vecinos y con la misma energia por grupo."""
+    q = np.asarray(q).astype(np.int64); r, base = [], 0
+    for n, (iv, pv), (iu, pu) in _PESOS:
+        L = 16 * (q[base:base + n * n].reshape(n, n) - 1); base += n * n
+        A = L[:, iu] * (256 - pu) + L[:, iu + 1] * pu
+        r.append(((A[iv] * (256 - pv)[:, None] + A[iv + 1] * pv[:, None] + (1 << 15)) >> 16).ravel())
+    v = np.concatenate(r); d = 16 * 16; t = 2. ** (np.arange(d) / 8 - 2)                         # v va de -16 a 224
+    e = np.bincount(GRP * d + v + 16, minlength=NG * d).reshape(NG, d) @ t / np.bincount(GRP, minlength=NG)
+    v = v + np.rint(8 * np.log2(4. ** (q - 1) / e)).astype(np.int64)[GRP]
+    return np.where(q[GRP] == 0, NADA, v)
+def reparto1(v, S):
+    """Formato 1. Potencia y numero de copias de cada coeficiente, desde sus niveles."""
+    u, i, nc = np.unique(v, return_inverse=True, return_counts=True); N = 10 ** (-NSNR / 10)
+    def plan(m):
+        x = np.where(u == NADA, 0, 4 * u + m); p = N * np.maximum(0, 2. ** (np.maximum(x, 0) / 64) - 1)
+        return p, (np.clip(np.ceil(p / 2), 1, 40) * (x > 0)).astype(int)
+    a, b = -2000, 2000                              # nivel del agua: el mayor con el que caben la potencia y las celdas
+    while b - a > 1:
+        m = (a + b) // 2; p, cp = plan(m)
+        if (p * nc).sum() > S or (cp * nc).sum() > S: b = m
+        else: a = m
+    p, cp = plan(a)
+    return (p * S / max((p * nc).sum(), 1e-30))[i], cp[i]
+
+def escalas(q, fmt):
+    """Por cuanto se divide cada coeficiente antes de enviarlo."""
+    if fmt == 0: return q2sig(q)[GRP]
+    v = niveles(q); return np.where(v == NADA, 0, 2. ** (v / 16))
+
+def asigna(q, mp, fmt=1):
+    if fmt == 0:
+        p, cp = reparto(q, len(mp.slots)); p, cp = p[GRP], cp[GRP]
+    else: p, cp = reparto1(niveles(q), len(mp.slots))
+    idx = np.flatnonzero(cp > 0); rep = np.repeat(idx, cp[idx])
+    return rep, np.sqrt(p[rep] / cp[rep] / 2), mp.slots[:len(rep)]
 
 
 # ---------- emisor ----------
@@ -174,7 +219,7 @@ def _recorta(s, papr):
     return s * np.minimum(1, a / np.maximum(abs(s), 1e-9))
 
 GUARDA = 4.                         # dano en la imagen (relativo a la media) desde el que el recorte respeta un numero
-def emite(rgb, call, seg=60, papr=6.0, ficha=None):
+def emite(rgb, call, seg=60, papr=6.0, ficha=None, fmt=1):
     """Devuelve la senal analitica (la parte real es el audio), potencia media 1.
 
     Recortar los picos ensucia todas las portadoras por igual, y unas pocas llevan casi toda la imagen (las formas
@@ -185,10 +230,10 @@ def emite(rgb, call, seg=60, papr=6.0, ficha=None):
     mp = Mapa(seg, nf); c, med = img2coef(rgb)
     v = np.sqrt(np.bincount(GRP, c ** 2, NG) / np.bincount(GRP, minlength=NG))
     q = np.clip(np.round(np.log2(np.maximum(v, 1e-3)) + 1), 0, 15).astype(int)
-    G = mp.p.astype(complex).ravel(); rep, amp, sl = asigna(q, mp); sg = q2sig(q)[GRP[rep]]
+    G = mp.p.astype(complex).ravel(); rep, amp, sl = asigna(q, mp, fmt); sg = escalas(q, fmt)[rep]
     d = np.zeros(2 * G.size); d[sl] = sg / amp / np.sqrt(np.bincount(rep, minlength=len(c))[rep])     # dano de un error en cada numero
     d = (d / max(np.sqrt(np.mean(d[sl] ** 2)), 1e-12) if len(sl) else d).reshape(-1, 2); d[mp.pil.ravel()] = 1
-    for lugar, b in ((mp.cab, cab(call, med, q, nf)), (mp.ficha, fb)):
+    for lugar, b in ((mp.cab, cab(call, med, q, nf, fmt)), (mp.ficha, fb)):
         if b is None: continue
         cod = 1 - 2 * conv(b)
         for cc in lugar: G[cc] = (cod[::2] + 1j * cod[1::2]) / np.sqrt(2) * PC; d[cc] = .5
@@ -396,7 +441,8 @@ def misma(t, u):
     x = u["A"] / (u["B"] + 1); e = (t["B"] * x ** 2).sum(); p = (t["A"] * x).sum()
     v = (t["B"] > .05) & (u["B"] > .05)
     if e < 1e-9 or v.sum() < 500: return 0., 1.
-    if p / np.sqrt(e) < 12: return 0., 1.                                   # lo que daria el ruido solo
+    b = t["B"] > 1e-6; s2 = max(1, ((t["A"][b] ** 2 / t["B"][b]).sum() - p * p / e) / b.sum())   # lo que de verdad no cuadra, por si el ruido esta mal medido
+    if p / np.sqrt(e * s2) < 12 or p > 3 * e: return 0., 1.                 # lo que daria el ruido solo, o numeros disparados
     d = t["A"][v] / t["B"][v] - u["A"][v] / u["B"][v]
     return p / e, float(np.median(d ** 2 / (1 / t["B"][v] + 1 / u["B"][v])) / .455)
 
@@ -404,7 +450,7 @@ def suma_tomas(t, previas):
     """Las tomas de previas que son la misma imagen y no el mismo audio."""
     v = []
     for u in previas:
-        if u["call"] != t["call"] or not (np.array_equal(u["med"], t["med"]) and np.array_equal(u["qq"], t["qq"])): continue
+        if u["call"] != t["call"] or u.get("fmt", 0) != t["fmt"] or not (np.array_equal(u["med"], t["med"]) and np.array_equal(u["qq"], t["qq"])): continue
         if misma(t, u)[0] > .35 and all(misma(o, u)[1] > .3 for o in [t] + v): v.append(u)
     return v
 
@@ -445,23 +491,23 @@ def recibe(r, seg=60, verb=False, limpia=True, previas=()):
         return None, u
     info, usadas = bloque(mp.cab, leecab)
     d = dict(t0=t0, snr=snr, cfo=cfo, ppm=ppm, saltos=int(tro.max()), canal=c and c[:2], calidad=q, copias=usadas, recibido=ok.mean(), ok=bool(info), h=h)
-    def mide(qq, mp):
-        rep, amp, sl = asigna(qq, mp); n = len(GRP); hh = h2[sl // 2]
+    def mide(qq, mp, fmt):
+        rep, amp, sl = asigna(qq, mp, fmt); n = len(GRP); hh = h2[sl // 2]
         y = np.where(sl % 2, z[sl // 2].imag, z[sl // 2].real)
         d["enviados"] = len(np.unique(rep)) / n
         return dict(A=np.bincount(rep, amp * y, n) / (N / 2), B=np.bincount(rep, amp ** 2 * hh, n) / (N / 2))
     toma, vistas = None, []
     for u in () if info else previas:          # cabecera perdida: sera una repeticion de algo ya recibido?
-        k = (u["call"], tuple(np.ravel(u["med"])), tuple(u["qq"]), u["nf"])
+        uf = u.get("fmt", 0); k = (u["call"], tuple(np.ravel(u["med"])), tuple(u["qq"]), u["nf"], uf)
         if k in vistas or len(vistas) == 4: continue
-        vistas.append(k); t = mide(u["qq"], Mapa(seg, u["nf"]))
-        if misma(t, u)[0] > .35: info, toma = (u["call"], u["med"], u["qq"], u["nf"]), t; d["ok"] = d["por_repeticion"] = True; break
+        vistas.append(k); t = mide(u["qq"], Mapa(seg, u["nf"]), uf)
+        if misma(t, u)[0] > .35: info, toma = (u["call"], u["med"], u["qq"], u["nf"], uf), t; d["ok"] = d["por_repeticion"] = True; break
     if not info: return None, d
-    call, med, qq, nf = info; d["call"] = call; d["ficha_enviada"] = nf > 0; d["ficha"] = None
+    call, med, qq, nf, fmt = info; d["fmt"] = fmt; d["call"] = call; d["ficha_enviada"] = nf > 0; d["ficha"] = None
     if nf:
         from ficha import decodifica
         mp = Mapa(seg, nf); d["ficha"], d["copias_ficha"] = bloque(mp.ficha, decodifica)
-    sg = q2sig(qq)[GRP]; toma = toma or mide(qq, mp); toma |= dict(call=call, med=med, qq=qq, nf=nf)
+    sg = escalas(qq, fmt); toma = toma or mide(qq, mp, fmt); toma |= dict(call=call, med=med, qq=qq, nf=nf, fmt=fmt)
     otras = suma_tomas(toma, previas); d["toma"], d["suma"] = toma, 1 + len(otras)
     A, B = (sum(t[k] for t in [toma] + otras) for k in "AB")
     d["w"] = B / (B + 1)                            # fiabilidad de cada coeficiente, 0..1

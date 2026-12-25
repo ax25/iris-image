@@ -222,12 +222,33 @@ class Recepcion(Base):
         a = s.nueva(); x = canal.pasa(aviso.emision(foto(), "EA3GNU", 30, ficha={"locator": "IO91"}), "moderado", 10, 7, antes=6).real; vistos, antes = [], []
         x = np.r_[x, np.zeros(24000)] / abs(x).max()
         for i in range(0, len(x), 1200):
-            a._entra(x[i:i + 1200]); time.sleep(.1 / 3)
+            a._entra(x[i:i + 1200]); time.sleep(.1 if i < 10 * 12000 else .1 / 3)      # la melodia, a su ritmo: solo se mira una vez por segundo
             if i % 12000 == 0:
                 e = a.estado(0, 0); json.dumps(e)
                 if e["vivo"]: vistos.append(e["vivo"])
                 elif e["senal"] is not None and not vistos: antes.append((i / 12000, e["senal"]))
         s.espera(lambda: a._gal.lista()); s.assertEqual(len(a._gal.lista()), 1); s.assertGreater(len(vistos), 8); s.assertEqual(vistos[-1]["km"], 1153); s.assertLess(antes[0][0], 11); s.assertGreater(antes[0][0], 6); print("senal detectada", round(antes[0][0] - 6, 1), "s despues de empezar;", end=" "); print("primera imagen en vivo a los", vistos[0]["s"], "s")
+
+class Formatos(unittest.TestCase):
+    """El reparto de los dos formatos y las repeticiones falsas."""
+    def lee(s, x, seg=30, **k): return motor.modem.recibe(np.r_[np.zeros(6000), x.real, np.zeros(6000)], seg, **k)
+    def test_los_dos_se_leen(s):
+        m = motor.modem; e = {}
+        for f in (0, 1):
+            o, d = s.lee(m.emite(foto(), "N0CALL", 30, fmt=f)); s.assertEqual((d["ok"], d["fmt"], d["toma"]["fmt"]), (True, f, f)); e[f] = float(np.mean((o.astype(float) - foto()) ** 2))
+            r = tempfile.mktemp(suffix=".npz"); open(r, "wb").write(motor.empaca(d["toma"])); s.assertEqual(motor.toma(r)["fmt"], f)
+        s.assertLess(e[1], e[0])
+    def test_reparto_fijo(s):
+        """El reparto del formato 1 no puede cambiar nunca, o no se entenderian dos versiones."""
+        import hashlib
+        m = motor.modem; q = np.array([max(0, 11 - i // 8 - i % 8) if i < 64 else max(0, 8 - (i - 64) % 36 // 6 - (i - 64) % 6) for i in range(m.NG)])
+        for g in (30, 60):
+            mp = m.Mapa(g, 8); rep, amp, sl = m.asigna(q, mp); s.assertGreater(len(rep), {30: .9, 60: .7}[g] * len(mp.slots)); s.assertLessEqual(len(rep), len(mp.slots)); s.assertAlmostEqual(2 * (amp ** 2).sum() / len(mp.slots), 1, 6)
+            s.assertEqual(hashlib.sha256(rep.astype("<i4").tobytes()).hexdigest()[:16], {30: "e3883dd660eafa51", 60: "2c8fc1100db39e64"}[g])
+    def test_repeticion_falsa(s):
+        """Con el ruido mal medido salen numeros enormes: no son una repeticion, por mucho que algo coincida."""
+        m = motor.modem; t = s.lee(m.emite(foto(), "N0CALL", 30))[1]["toma"]; rng = np.random.default_rng(1); s.assertGreater(m.misma(t, dict(t, A=t["A"] + np.sqrt(t["B"]) * rng.normal(size=len(t["B"])))) [0], .9)
+        malo = 2000 * t["B"] * rng.normal(size=len(t["B"])); s.assertEqual(m.misma(dict(t, A=malo + t["A"]), t)[0], 0); s.assertEqual(m.misma(dict(t, A=t["A"] * 120), t)[0], 0)
 
 class Sonido(unittest.TestCase):
     def test_wav(s):

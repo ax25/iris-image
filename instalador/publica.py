@@ -1,4 +1,4 @@
-"""Publica una version nueva:  python instalador/publica.py 1.0.1     (antes, sus novedades en CHANGELOG.md)"""
+"""Publica una version nueva:  python instalador/publica.py 0.2.1     (antes, sus novedades en CHANGELOG.md)"""
 import os
 import re
 import subprocess
@@ -29,7 +29,7 @@ if __name__ == "__main__":
         print(notas(v))
         sys.exit(0 if v == VERSION and notas(v) else "version.py o CHANGELOG.md no corresponden a esta version")
     if not numeros(v) or v.startswith("v"):
-        sys.exit("La version: tres numeros, como 1.0.1")
+        sys.exit("La version: tres numeros, como 0.2.1")
     if not notas(v):
         sys.exit(f"Falta la seccion «## {v}» en CHANGELOG.md")
     if f"v{v}" in git("tag").split():

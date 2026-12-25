@@ -1,15 +1,13 @@
 # Changes
 
-## 1.0.0
+## 0.2.0
 
-First version for everyone.
+- **New signal format.** More detail in the same time, above all with a good signal: cells that used to go empty now carry picture. This version also reads pictures from 0.1.0, but 0.1.0 cannot read the new ones: both stations should update.
+- Fixed: a strong signal could be taken for a repeat of an earlier picture and leave coloured noise in the log.
 
-- Updates are always installed in the folder of the program that is running.
-- Same signal as 0.9.0: both versions understand each other.
+## 0.1.0
 
-## 0.9.0
-
-First public version, to try the installer and the automatic updates.
+First test version. It was numbered 0.9.0 and 1.0.0 for a few hours, and withdrawn.
 
 - Send and receive 640 x 480 pictures in 30 or 60 s, with QSO data, short messages and combined repeats.
 - Installer for Windows, automatic updates, and an About window with the version.

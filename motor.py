@@ -43,7 +43,7 @@ def _png(a):
 def empaca(t):
     """Una toma del modem, en bytes: solo los coeficientes que llegaron."""
     i = np.flatnonzero(t["B"] > 1e-6); b = io.BytesIO()
-    np.savez(b, i=i.astype(np.int32), A=t["A"][i].astype(np.float32), B=t["B"][i].astype(np.float32), med=t["med"], qq=t["qq"], nf=t["nf"], n=len(t["B"]), call=t["call"])
+    np.savez(b, i=i.astype(np.int32), A=t["A"][i].astype(np.float32), B=t["B"][i].astype(np.float32), med=t["med"], qq=t["qq"], nf=t["nf"], fmt=t["fmt"], n=len(t["B"]), call=t["call"])
     return b.getvalue()
 
 
@@ -52,7 +52,7 @@ def toma(ruta):
     """La toma guardada en un fichero, o None si no se puede leer."""
     try:
         with np.load(ruta, allow_pickle=False) as f:
-            t = dict(call=str(f["call"]), med=f["med"], qq=f["qq"], nf=int(f["nf"]))
+            t = dict(call=str(f["call"]), med=f["med"], qq=f["qq"], nf=int(f["nf"]), fmt=int(f["fmt"]) if "fmt" in f else 0)
             for k in "AB":
                 t[k] = np.zeros(int(f["n"]))
                 t[k][f["i"]] = f[k]

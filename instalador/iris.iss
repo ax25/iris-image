@@ -1,4 +1,4 @@
-; Inno Setup 6.  ISCC /DVersion=1.0.0 instalador\iris.iss
+; Inno Setup 6.  ISCC /DVersion=0.2.0 instalador\iris.iss
 #ifndef Version
   #error Falta /DVersion
 #endif

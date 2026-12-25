@@ -1,6 +1,6 @@
 # IRIS IMAGE signal format
 
-Format 0, used by IRIS-30s and IRIS-60s. The reference is the code: `modem.py` (picture), `ficha.py` (details), `peticion.py` (short messages) and `aviso.py` (audible preamble). Where the text and the code differ, the code is right.
+Format 1, used by IRIS-30s and IRIS-60s. Format 0, the one of version 0.1.0, differs only in the plan (see [Picture](#picture)); this version still reads it, but 0.1.0 cannot read format 1. The reference is the code: `modem.py` (picture), `ficha.py` (details), `peticion.py` (short messages) and `aviso.py` (audible preamble). Where the text and the code differ, the code is right.
 
 ## Physical layer
 
@@ -26,7 +26,7 @@ Pseudo-random values (pilot phases, position of the header and order of the pict
 
 | Bits | Content |
 |---|---|
-| 3 | format (0) |
+| 3 | format (0 or 1) |
 | 5 | length of the details, in blocks of 16 bits (0: none) |
 | 60 | callsign, 10 characters of 6 bits |
 | 24 | mean of Y, Cb and Cr |
@@ -44,7 +44,9 @@ Same protection and number of copies as the header. Ten presence bits and then, 
 1. 640 x 480 RGB to Y, Cb, Cr, with colour at half the resolution.
 2. One DCT over each whole plane, with no blocks, after removing the mean.
 3. The coefficients are divided into 136 groups by horizontal and vertical frequency (64 for Y, 36 each for Cb and Cr). For each group, the scale is a power of two.
-4. From those scales alone, both ends calculate the same plan: which groups are sent, with what power and how many times. It is the best share of power for 5 dB of SNR per cell. The strongest groups are repeated up to 40 times; the faintest are not sent.
+4. From those scales alone, both ends calculate the same plan: which coefficients are sent, with what power and how many times. It is the best share of power for 5 dB of SNR per cell. The strongest are repeated up to 40 times; the faintest are not sent.
+   - **Format 1** decides coefficient by coefficient. The scale of each one is interpolated between the centres of the neighbouring groups, on a logarithmic frequency axis, and then corrected so that each group keeps its energy. Scales are integers, in 1/16 of an octave, and the water level is searched in steps of 1/64: both ends must reach exactly the same plan, as one coefficient more or less would shift all the rest. Groups with scale 0 are never sent.
+   - **Format 0** decides whole groups. When the next group did not fit, its cells were sent empty: up to a third of them in 30 s with a detailed picture.
 5. Each coefficient, divided by its scale and limited to ±4, is the **analogue amplitude** of the real or imaginary part of a cell. The order is shuffled over the whole transmission.
 
 The transmitter clips the peaks and corrects the error on the coefficients that matter most. That is up to each transmitter and does not affect compatibility.

@@ -56,10 +56,13 @@ Todo se guarda según cambia: diseño, foto original, línea elegida, respuesta 
 ## Versión y actualizaciones
 Arriba a la derecha se ve siempre la versión en uso; al pulsarla se abre el About. Al arrancar y cada seis horas el programa pregunta a GitHub por la última versión, sin enviar ningún dato de la estación. Si hay una nueva, la descarga, comprueba su SHA-256 y el botón se pone verde: se instala al cerrar el programa, o al momento con **Restart and update**. Ajustes, registro y diseños se conservan. Se puede apagar en el About. Si falla dos veces, deja de intentarlo y ofrece la página de descarga. Desde el código fuente no se actualiza.
 
-Para publicar una versión nueva: sus novedades en `CHANGELOG.md` y `python instalador/publica.py 1.0.1`.
+Para publicar una versión nueva: sus novedades en `CHANGELOG.md` y `python instalador/publica.py 0.2.1`.
 
 ## Repeticiones
-Si llega otra vez la misma imagen del mismo indicativo en las últimas 24 h (máximo, las 12 recepciones más recientes), el receptor la suma solo con las anteriores y lo indica: «Sum of 2 receptions of this picture». No importa que una dure 30 s y otra 60. Para que sea la misma, al repetir no hay que mover ni retocar nada de la foto. Reproducir dos veces la misma grabación no suma. Cada recepción se guarda en `galeria` con un `.npz`; quitar una imagen la saca también de las sumas.
+Si llega otra vez la misma imagen del mismo indicativo en las últimas 24 h (máximo, las 12 recepciones más recientes), el receptor la suma solo con las anteriores y lo indica: «Sum of 2 receptions of this picture». No importa que una dure 30 s y otra 60. Para que sea la misma, al repetir no hay que mover ni retocar nada de la foto. Reproducir dos veces la misma grabación no suma, y tampoco se suman una emisión de la 0.1.0 y otra de una versión posterior. Cada recepción se guarda en `galeria` con un `.npz`; quitar una imagen la saca también de las sumas.
+
+## Formatos de la señal
+Desde la 0.2.0 se emite en el formato 1, que aprovecha las celdas que antes salían vacías y da más detalle, sobre todo con buena señal. También se lee el formato 0, el de la 0.1.0. Al revés no: la 0.1.0 no puede leer lo nuevo, así que conviene que las dos estaciones actualicen. Detalles en [docs/SIGNAL_FORMAT.md](docs/SIGNAL_FORMAT.md).
 
 ## Archivos
 Los datos (ajustes, imágenes, `estado.*` lo último abierto y `disenos/`) están en `%LOCALAPPDATA%\IRIS IMAGE` si el programa está instalado, y en `datos/` si se abre desde el código fuente. La variable `IRIS_IMAGE_DATA` permite usar otra carpeta.
