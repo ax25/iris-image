@@ -1,5 +1,12 @@
 # Changes
 
+## 1.0.0
+
+First version for everyone.
+
+- Updates are always installed in the folder of the program that is running.
+- Same signal as 0.9.0: both versions understand each other.
+
 ## 0.9.0
 
 First public version, to try the installer and the automatic updates.

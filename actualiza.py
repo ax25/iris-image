@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import threading
 import urllib.request
 
@@ -135,7 +136,8 @@ class Actualizador(threading.Thread):
         n = self._veces() + 1
         with open(self._apunte(), "w", encoding="utf8") as f:
             json.dump({"version": self.nueva, "veces": n}, f)
-        lanza([self.ruta, "/SP-", "/SILENT" if reabre else "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"] + ["/REABRE=1"] * reabre)
+        lanza([self.ruta, "/SP-", "/SILENT" if reabre else "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"] + ["/REABRE=1"] * reabre
+              + [f"/DIR={os.path.dirname(sys.executable)}"] * getattr(sys, "frozen", False))      # donde esta este, no donde se instalo el ultimo
         return True
 
 
