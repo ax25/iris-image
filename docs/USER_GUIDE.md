@@ -30,7 +30,7 @@ On the right, the **version** in use. Click it for the About window. It turns gr
 
 ### The Receive button
 
-It lights up in blue as soon as something arrives: **Signal detected**, then who is calling whom, and it fills up as the seconds go by. It does not take you away from what you are doing: click it to watch live. Otherwise, a number shows how many receptions you have not seen. If the window is behind others or minimised, it flashes in the taskbar. It makes no sound, so that nothing gets into the transmitted audio. When only its outline is lit, you are looking at something saved: click it to go back to live.
+It lights up in blue as soon as something arrives: **Signal detected**, then who is calling whom, and it fills up as the seconds go by. It does not take you away from the editor or from a line that you have opened: the new line blinks in the log until you click it. Otherwise the window goes to it by itself. A number shows how many receptions you have not seen. If the window is behind others or minimised, it flashes in the taskbar. It makes no sound, so that nothing gets into the transmitted audio. When only its outline is lit, you are looking at something saved: click it to go back to live.
 
 ### Receive
 
@@ -40,7 +40,7 @@ When something arrives it says **Signal detected**: sometimes already with the o
 
 ### The log
 
-Newest at the top. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture. What you send appears as soon as it starts, as **Transmitting**; if you stop it, it stays as **Cancelled**, and if the radio fails, as **Not sent**.
+Newest at the top. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture. What you send appears as soon as it starts, as **Transmitting**, and the window goes to it (press **Transmit** at the top to return to your design); if you stop it, it stays as **Cancelled**, and if the radio fails, as **Not sent**.
 
 **Clear** empties the list without deleting anything. **Show older** brings it all back. Cleared pictures still count to add up repeats.
 

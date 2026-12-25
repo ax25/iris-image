@@ -37,8 +37,9 @@ function oida(d) {                                                            //
 function lista(arriba) {                                                      // lo mas nuevo, arriba
   const L = $("#lista"), marca = modo() === "disena" ? E.e.suya?.id : r ? r.id : sel, y = L.scrollTop, fija = arriba || y < 30 ? null : [...L.children].find(e => e.dataset.i && e.offsetTop + e.offsetHeight > L.offsetTop + y), dy = fija && fija.offsetTop - y, ver = gal.filter(d => !d.viejo), v = ver.slice(0, 300), ocultos = gal.length - ver.length
   let h = v.map(d => { const o = oida(d), s = d.tipo === "rx" ? d.snr : o?.snr; return `<div class="q ${clase(d)} ${marca === d.id ? "on" : ""} ${nuevos.has(d.id) ? "nue" : ""}" data-i="${d.id}" tabindex="0" ${o ? `title="${esc(o.call)} received it at ${o.snr} dB"` : ""}>${d.msj ? `<div class="tx">${QUE[d.msj.pide]}</div>` : `<img src="/g/${d.id}.png" loading="lazy" alt="">`}<div class="l"><span>${cruce(d)}</span><b>${esc(d.call)}</b><p>${esc(dice(d))}</p></div><div class="h">${hoy(d.t) ? hm(d.t) : dia(d.t)}</div><div class="n">${s != null ? db(s) : ""}</div></div>` }).join("")
-  const w = est.vivo; if (w) { const d = { ...w, tipo: "rx" }; h = `<div class="q ${clase(d)} ${modo() === "vivo" ? "on" : ""}" data-i="" tabindex="0"><img src="/vivo/0.png?${w.version}" alt=""><div class="l"><span>${cruce(d)}</span><b>${esc(w.call)}</b><p>Receiving</p></div><div class="h">${hm(Date.now() / 1000)}</div><div class="n">${w.snr != null ? db(w.snr) : ""}</div></div>` + h }
+  const w = est.vivo; if (w) { const d = { ...w, tipo: "rx" }; h = `<div class="q ${clase(d)} ${modo() === "vivo" ? "on" : "nue"}" data-i="" tabindex="0"><img src="/vivo/0.png?${w.version}" alt=""><div class="l"><span>${cruce(d)}</span><b>${esc(w.call)}</b><p>Receiving</p></div><div class="h">${hm(Date.now() / 1000)}</div><div class="n">${w.snr != null ? db(w.snr) : ""}</div></div>` + h }
   pon(L, h || `<p class="nada">${ocultos ? "Nothing new yet." : "What you send and receive appears here."}</p>`)
+  for (const e of L.querySelectorAll(".nue")) e.style.animationDelay ||= -(Date.now() % 1200) + "ms"             // todas a la vez, y sin saltos aunque la lista se rehaga
   $("#cab small").textContent = ver.length || ""; $("#vacia").hidden = !ver.length; $("#viejos").hidden = !ocultos; $("#viejos").textContent = `Show ${ocultos} older`
   const m = fija && [...L.children].find(e => e.dataset.i === fija.dataset.i); L.scrollTop = m ? m.offsetTop - dy : fija ? y : 0      // si se estaba mirando mas abajo, no se mueve
 }
@@ -300,12 +301,12 @@ async function late() {
       const antes = new Set(gal.map(d => d.id)); gal = x.galeria; vgal = x.vgal; for (const d of gal) if (d.tipo === "rx" && !antes.has(d.id)) nuevos.add(d.id); for (const i of nuevos) if (!de(i) || de(i).viejo) nuevos.delete(i)
       if (sel && (!de(sel) || de(sel).viejo)) { sel = null; sigue = true } if (r && !de(r.id)) { r = null; if (vista === "edit") disena() } const g = await api.inicio(); aj.num = g.ajustes.num
     }
-    if (salia?.que === "tx" && !x.tx && x.aviso?.ok && modo() === "listo") elige(null, false)                      // enviado: a escuchar lo que contesten
+    if (salia?.que !== "tx" && x.tx?.que === "tx") { const d = gal.find(d => d.va === "tx"); if (d) elige(d.id, false) }                      // al empezar a emitir, a su linea; si luego entra algo, se pasa solo al directo
     if (salia?.que === "tx" && !x.tx && x.aviso?.ok && delEditor && !aCQ()) { hecho = true; guarda() }
     if (x.aviso) di(x.aviso)
     if (oia > 15 && x.senal == null && !x.vivo && !x.nueva && !x.tx && vista === "log") avisa(FLOJA, "va"); else if ($("#aviso").textContent === FLOJA && (x.vivo || x.senal != null || x.nueva)) avisa("")
     if (x.nueva && vista === "log" && sigue) { const t = $("#aviso").textContent, c = $("#aviso").className; elige(x.nueva, false); if (x.aviso) avisa(t, c); lista(true) }
-    if (!habia && x.vivo && vista === "log" && sigue && sel) elige(null, false)
+    if (!habia && x.vivo && vista === "log" && sigue && sel) elige(null, false)     // si la persona mira otra linea o esta en el editor, no se la mueve: la nueva parpadea
     if (!habia !== !x.vivo || x.galeria || x.vivo) { lista(!salia && !!x.tx); if (vista === "log") panel() }
     refresca()
   } catch (e) { console.error(e) }
