@@ -84,15 +84,18 @@ class Emision(Base):
         t = ThetisFalso(); a = s.nueva(t, nivel=50); s.assertEqual(a.emite(url(), {"destino": "CQ", "num": 1, "hora": "ahora"}, 30), {})
         s.assertIn("error", a.emite(url(), {}, 30)); s.assertEqual(s.fin(a), {"ok": "Picture sent"})
         n, l, tx, pico = s.toca[0]; s.assertEqual((n, tx), ("falsa", True)); s.assertAlmostEqual(pico, .45, 2); s.assertEqual(t.dicho[0], "trx:0,true"); s.assertEqual(t.dicho[-1], "trx:0,false"); s.assertFalse(t.tx)
-        s.assertEqual([(d["tipo"], d["ficha"]["num"]) for d in a._gal.lista()], [("tx", 1)]); s.assertEqual(a._aj["num"], 2)
+        s.assertEqual([(d["tipo"], d["ficha"]["num"]) for d in a._gal.lista()], [("tx", 1)]); s.assertNotIn("va", a._gal.lista()[0]); s.assertEqual(a._aj["num"], 2)
     def test_parar(s):
-        t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); a.para(); s.espera(lambda: a._tx is None); s.assertFalse(t.tx); s.assertEqual(a._gal.lista(), [])
+        t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); s.assertEqual([d["va"] for d in a._gal.lista()], ["tx"]); s.assertIsNone(a._gal.enviada(None))
+        s.assertEqual(motor.Galeria(a._gal.ruta).lista()[0]["va"], "cancelled")                                        # si el programa muere a medias
+        a.para(); s.espera(lambda: a._tx is None); s.assertFalse(t.tx); s.assertEqual([d["va"] for d in a._gal.lista()], ["cancelled"]); s.assertIsNone(a._gal.enviada(None)); s.assertEqual(a._aj["num"], 1); i = a._gal.lista()[0]["id"]
+        s.pasos = 3; s.assertEqual(a.emite("g:" + i, {"num": 1}, 30), {}); s.assertEqual(s.fin(a), {"ok": "Picture sent"}); s.assertEqual(a._aj["num"], 2); s.assertEqual(sorted(d.get("va", "") for d in a._gal.lista()), ["", "cancelled"])
     def test_cerrar_suelta(s):
         t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); a._cierra(); s.assertFalse(t.tx)
     def test_thetis_no_obedece(s):
         t = ThetisFalso(obedece=False); a = s.nueva(t); a.emite(url(), {}, 30); s.assertEqual(s.fin(a), {"error": "The radio did not switch to transmit"}); s.assertEqual(s.toca, []); s.assertEqual(t.dicho[-1], "trx:0,false")
     def test_thetis_corta(s):
-        t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); t.tx = False; t.con.send("trx:0,false;"); s.assertIn("was cut", s.fin(a)["error"]); s.assertEqual(a._gal.lista(), [])
+        t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); t.tx = False; t.con.send("trx:0,false;"); s.assertIn("was cut", s.fin(a)["error"]); s.assertEqual([d["va"] for d in a._gal.lista()], ["failed"])
     def test_se_cae_la_conexion(s):
         t = ThetisFalso(); a = s.nueva(t); s.pasos = 400; a.emite(url(), {}, 30); s.espera(lambda: s.toca); t.con.close(); s.assertIn("error", s.fin(a)); s.espera(lambda: not t.tx); s.assertFalse(t.tx)
     def test_previa(s):

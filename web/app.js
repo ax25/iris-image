@@ -21,15 +21,17 @@ const clase = d => d.tipo === "tx" || d.call === yo() ? "yo" : para(d) === "CQ" 
 const cruce = d => `${para(d) ? esc(para(d)) + " " : ""}DE `
 const QUE = { "PSE HD": "HD", "PSE AGN": "AGN", REPORT: "RPT" }
 const cual = n => n != null ? "picture " + n : "the last picture"
+const VA = { tx: "Transmitting", cancelled: "Cancelled", failed: "Not sent" }             // una emision mia que no ha acabado, o no bien
 const dice = (d, corta) => {                                                          // el mensaje, en una linea
+  if (d.va) return VA[d.va]
   if (d.msj) return corto(d.msj)
   const f = d.ficha || {}; return [f.num != null ? "Picture " + f.num : "Picture", propia(d) ? "heard back" : d.otra ? "sent again" : corta ? "" : f.locator, f.rsv ? "RSV " + f.rsv : "", f.pide === "PSE HD" ? "asks for HD" : f.pide === "PSE AGN" ? "asks for a repeat" : "", d.sin_ficha ? "details not decoded" : ""].filter(Boolean).join(", ")
 }
 const corto = m => (m.pide === "REPORT" ? ["Report", cual(m.num)] : [`Please ${m.pide === "PSE HD" ? "send" : "repeat"} ${cual(m.num)}${m.pide === "PSE HD" ? " in HD" : ""}`]).concat(m.snr != null && m.snr !== "" ? m.snr + " dB" : [], m.rsv ? "RSV " + m.rsv : []).join(", ")
 const foto = d => !d ? "" : !d.msj ? d.id : de(d.img) ? d.img : ""
 function oida(d) {                                                            // con cuanto recibieron una imagen mia
-  if (d.tipo !== "tx" || d.msj) return null
-  const v = gal.filter(x => x.tipo === "rx" && x.t > d.t && para(x) === yo() && (x.msj ? x.img === d.id && x.msj.snr != null : x.ficha?.snr != null && (para(d) === "CQ" || para(d) === x.call) && !gal.some(y => y.tipo === "tx" && !y.msj && y.t > d.t && y.t < x.t)))
+  if (d.tipo !== "tx" || d.msj || d.va) return null
+  const v = gal.filter(x => x.tipo === "rx" && x.t > d.t && para(x) === yo() && (x.msj ? x.img === d.id && x.msj.snr != null : x.ficha?.snr != null && (para(d) === "CQ" || para(d) === x.call) && !gal.some(y => y.tipo === "tx" && !y.msj && !y.va && y.t > d.t && y.t < x.t)))
   return v.length ? { snr: v[0].msj ? v[0].msj.snr : v[0].ficha.snr, call: v[0].call } : null
 }
 function lista(arriba) {                                                      // lo mas nuevo, arriba
@@ -53,7 +55,7 @@ $("#lista").onkeydown = ev => {
 }
 $("#modo").onclick = ev => {
   const m = ev.target.closest("button")?.dataset.m, n = !est.vivo && est.senal == null && gal.find(d => nuevos.has(d.id))
-  if (m === "log") elige(n ? n.id : null, false); else if (m && modo() !== "disena") disena()
+  if (m === "log") elige(n ? n.id : null, false); else if (m && modo() !== "disena") { if (hecho) aCualquiera(); disena() }
 }
 const disena = () => { r = null; ve("edit") }, prepara = q => { r = q; ve("edit") }
 $("#radio").onclick = () => $("#radio").className === "va" ? ajustes() : elige(null)
@@ -72,7 +74,7 @@ addEventListener("dragover", ev => { if (trae(ev)) { ev.preventDefault(); $("#so
 addEventListener("drop", ev => { if (!trae(ev)) return; ev.preventDefault(); $("#soltar").hidden = true; abre(ev.dataTransfer.files[0]) })
 addEventListener("paste", ev => { const f = [...ev.clipboardData.files][0]; if (f) abre(f) })
 addEventListener("keydown", ev => {
-  if (document.querySelector("dialog[open]")) return; const k = ev.key.toLowerCase(), t = ev.target.matches("input:not([type=range]):not([type=checkbox]):not([type=color])")
+  if (document.querySelector("dialog[open]")) return; const k = ev.key.toLowerCase(), t = ev.target.matches("textarea,input:not([type=range]):not([type=checkbox]):not([type=color])")
   const e = modo() === "disena"
   if (e && ev.ctrlKey && !t && (k === "z" || k === "y")) { ev.preventDefault(); k === "y" || ev.shiftKey ? E.vuelve(E.reh, E.hist) : E.vuelve(E.hist, E.reh) }
   if (e && ev.ctrlKey && !t && k === "d") { ev.preventDefault(); E.dobla() }
@@ -113,7 +115,7 @@ const ultima = c => gal.find(d => d.tipo === "rx" && !d.msj && d.call === c), sa
 const FIJOS = () => ({ locator: aj.locator, nombre: aj.nombre, watts: aj.watts, hora: "ahora" })                 // salen de Settings
 const pie = d => { const u = d.msj ? ultima(d.call) : d; return { id: d.id, a: d.call, num: u?.ficha?.num ?? "", snr: (u || d).snr, rsv: "595", img: u?.id || null } }        // para contestar a quien envio d
 function repite(d) {                                                          // la misma emision otra vez: la mia, o la que me piden
-  const m = d.msj; if (d.tipo === "tx") return m ? { id: d.id, que: m.pide, a: m.a, num: m.num ?? "", snr: m.snr ?? "", rsv: m.rsv || "", img: d.img } : { id: d.id, que: "FOTO", misma: d.id, seg: d.seg, a: para(d) || "CQ", num: d.ficha?.num ?? "", snr: d.ficha?.snr ?? "", rsv: d.ficha?.rsv || "" }
+  const m = d.msj; if (d.tipo === "tx") return m ? { id: d.id, que: m.pide, a: m.a, num: m.num ?? "", snr: m.snr ?? "", rsv: m.rsv || "", img: d.img } : { id: d.id, que: "FOTO", misma: d.id, seg: d.seg, a: para(d) || "CQ", num: d.ficha?.num ?? "", numMia: d.va ? aj.num : undefined, snr: d.ficha?.snr ?? "", rsv: d.ficha?.rsv || "" }
   const mia = m && para(d) === yo() && m.pide !== "REPORT" && de(d.img); return mia ? { ...pie(d), que: "FOTO", misma: mia.id, seg: m.pide === "PSE HD" ? 60 : mia.seg, numMia: mia.ficha?.num, snr: d.snr } : null
 }
 const mensajeDe = () => ({ a: r.a, pide: r.que, num: r.num, snr: r.snr, rsv: r.que === "REPORT" ? r.rsv : "" })
@@ -135,9 +137,16 @@ function panel() {                                                            //
 }
 $("#prx").addEventListener("input", ev => { const c = ev.target.dataset.c; if (!c || !r) return; r[c] = ev.target.value; guarda() })
 $("#prx").addEventListener("submit", ev => ev.preventDefault())
+let hecho = false, delEditor = false                                          // hecho: a quien pone en Transmit ya se le envio su imagen
+const aCualquiera = () => { hecho = false; va({ a: "CQ", snr: "", rsv: "" }); if (E.e.suya) E.quitaSuya() }
+E.escrito = k => {                                                            // lo que se teclea se ve tal cual; y si con ese corresponsal ya se acabo, un CQ es una llamada nueva
+  const cq = /^\s*CQ(?![\w/])/i.test(k.t); if (cq && hecho) { aCualquiera(); refresca() }
+  if (cq && !aCQ()) k.tal = true; else delete k.tal
+}
 function va(q) { F.destino.value = q.a; F.snr.value = q.snr; F.rsv.value = q.rsv }
 function contesta(d) {                                                        // al editor, con su destinatario y su imagen en una esquina
-  const q = pie(d); va(q); if (q.img) E.ponSuya(q.img, q.a); disena(); if (E.hay && E.e.suya) { E.util = "Theirs"; E.elige() }
+  const q = pie(d); if (q.a !== F.destino.value.trim().toUpperCase()) for (const k of E.e.capas) delete k.tal
+  hecho = false; va(q); if (q.img) E.ponSuya(q.img, q.a); disena(); if (E.hay && E.e.suya) { E.util = "Theirs"; E.elige() }
 }
 
 async function abreAudio(r) {                                                // MP3 y demas: los descomprime el navegador y vuelven como sonido
@@ -159,8 +168,8 @@ async function abreAudio(r) {                                                // 
 const aCQ = () => /^(CQ)?$/i.test(F.destino.value.trim())
 const ficha = () => ({ destino: F.destino.value.trim() || "CQ", snr: aCQ() ? "" : F.snr.value, rsv: aCQ() ? "" : F.rsv.value, num: aj.num, ...FIJOS() })
 const otraVez = () => ({ destino: r.a, snr: r.snr, rsv: r.rsv, num: r.numMia ?? de(r.misma)?.ficha?.num, ...FIJOS() })
-F.oninput = () => { refresca(); guarda(); E.pinta(); E.panel() }; F.onsubmit = ev => ev.preventDefault()
-$("#acq").onclick = () => { va({ a: "CQ", snr: "", rsv: "" }); if (E.e.suya) E.quitaSuya(); F.oninput() }
+F.oninput = () => { hecho = false; refresca(); guarda(); E.pinta(); E.panel() }; F.onsubmit = ev => ev.preventDefault()
+$("#acq").onclick = () => { aCualquiera(); F.oninput() }
 $("#seg").onclick = ev => { const s = +ev.target.dataset.s; if (!s) return; if (r) { r.seg = s; guarda() } else { seg = s; api.ajusta({ seg }) } refresca() }
 function refresca() {
   const v = est.vivo, tx = est.tx, m = modo(), d = m === "mira" ? de(sel) : null, e = m === "disena", aire = tx?.que === "tx", f = $("#foto"); let h = "", vac = "", src = "", dur = 0, dura = ""
@@ -225,10 +234,11 @@ $("#acc").onclick = async ev => {
   if (b === "contesta") return contesta(d); if (b === "otra") return prepara(repite(d)); if (b === "vuelve") return elige(r.id); if (b === "previa") return previa()
   if (b === "informa") return prepara({ ...pie(d), que: "REPORT" }); if (b === "pide") return prepara({ ...pie(d), que: "PSE AGN" })
   avisa(""); o.disabled = true; $("#acc")._h = null
+  delEditor = b === "emite"
   if (b === "emite") { await E.listaSuya(); di(await api.emite(E.exporta(), ficha(), seg)) }
   if (b === "mensaje") di(await api.mensaje(mensajeDe(), r.img))
   if (b === "repite") di(await api.emite("g:" + r.misma, otraVez(), r.seg))
-  if (b === "edita") { const q = repite(d); await E.carga(await (await fetch(`/g/${q.misma}.png`)).blob(), { efecto: "Original", ...LUZ0, ...structuredClone(EXTRAS0) }); E.e.capas = []; E.e.marco.n = "None"; E.e.suya = null; E.sel = -1; va(q); disena(); avisa("Undo brings your previous design back.", "ok") }
+  if (b === "edita") { const q = repite(d); await E.carga(await (await fetch(`/g/${q.misma}.png`)).blob(), { efecto: "Original", ...LUZ0, ...structuredClone(EXTRAS0) }); E.e.capas = []; E.e.marco.n = "None"; E.e.suya = null; E.sel = -1; hecho = false; va(q); disena(); avisa("Undo brings your previous design back.", "ok") }
   if (b === "guarda") di(await api.exporta(d.id))
   if (b === "quita") { $("#dqt").textContent = "It moves to the folder galeria\\deleted, inside the data folder, so you can still recover it."; pregunta("#dq", async () => { await api.quita(d.id); elige(null) }) }
   o.disabled = false; refresca()
@@ -270,7 +280,7 @@ $("#da .enl").onclick = ev => { const l = ev.target.dataset.l; if (l === "datos"
 
 // ---------- guardar como esta todo, para volver a abrirlo igual
 let tg = 0, ultimo = "", listo = false, subiendo = Promise.resolve()
-const ESTADO = () => ({ v: 2, vista, sel, sigue, r, nuevos: [...nuevos], util: E.util, capa: E.sel, e: E.e, campos: Object.fromEntries(new FormData(F)) })
+const ESTADO = () => ({ v: 2, vista, sel, sigue, r, hecho, nuevos: [...nuevos], util: E.util, capa: E.sel, e: E.e, campos: Object.fromEntries(new FormData(F)) })
 function guarda() { if (!listo || tg) return; tg = setTimeout(async () => { tg = 0; const s = ESTADO(), j = JSON.stringify(s); if (j === ultimo) return; ultimo = j; di(await api.guarda_estado(s)) }, 250) }
 E.cambia = () => { E.barra(); if (modo() === "disena") refresca(); guarda() }
 E.avisa = avisa
@@ -291,11 +301,12 @@ async function late() {
       if (sel && (!de(sel) || de(sel).viejo)) { sel = null; sigue = true } if (r && !de(r.id)) { r = null; if (vista === "edit") disena() } const g = await api.inicio(); aj.num = g.ajustes.num
     }
     if (salia?.que === "tx" && !x.tx && x.aviso?.ok && modo() === "listo") elige(null, false)                      // enviado: a escuchar lo que contesten
+    if (salia?.que === "tx" && !x.tx && x.aviso?.ok && delEditor && !aCQ()) { hecho = true; guarda() }
     if (x.aviso) di(x.aviso)
     if (oia > 15 && x.senal == null && !x.vivo && !x.nueva && !x.tx && vista === "log") avisa(FLOJA, "va"); else if ($("#aviso").textContent === FLOJA && (x.vivo || x.senal != null || x.nueva)) avisa("")
     if (x.nueva && vista === "log" && sigue) { const t = $("#aviso").textContent, c = $("#aviso").className; elige(x.nueva, false); if (x.aviso) avisa(t, c); lista(true) }
     if (!habia && x.vivo && vista === "log" && sigue && sel) elige(null, false)
-    if (!habia !== !x.vivo || x.galeria || x.vivo) { lista(); if (vista === "log") panel() }
+    if (!habia !== !x.vivo || x.galeria || x.vivo) { lista(!salia && !!x.tx); if (vista === "log") panel() }
     refresca()
   } catch (e) { console.error(e) }
   setTimeout(late, 250)
@@ -309,6 +320,7 @@ async function empieza() {
       E.e = E.pone(s.e); E.util = UTILES.includes(s.util) ? s.util : "Text"; E.sel = E.e.capas[s.capa] ? s.capa : -1;
       for (const k in s.campos) if (F[k]) F[k].value = s.campos[k]
       if (E.util === "Theirs" && !E.e.suya) E.util = "Text"
+      hecho = !!s.hecho
       for (const i of s.nuevos || []) if (de(i)) nuevos.add(i)
       if (s.vista === "log") { sel = de(s.sel) ? s.sel : null; sigue = !sel || s.sigue; vista = "log" } else if (de(s.r?.id)) r = s.r
     }

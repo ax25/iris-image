@@ -23,44 +23,69 @@ const FUENTES = ["Bahnschrift", "Segoe UI", "Segoe UI Black", "Arial", "Arial Na
   .filter(f => { const m = b => { _med.font = `40px ${b}`; return _med.measureText("mWQ3gl").width }; return ["monospace", "serif"].some(b => m(`"${f}",${b}`) !== m(b)) || f === "Courier New" || f === "Times New Roman" })
 const eje = k => k.f !== "Bahnschrift" ? ["normal", 100] : k.an <= 81 ? ["condensed", 75] : k.an <= 93 ? ["semi-condensed", 87.5] : ["normal", 100]
 const pluma = (g, k) => { g.font = `${k.it ? "italic " : ""}${k.w} ${k.tam}px "${k.f}", "Segoe UI", sans-serif`; g.fontStretch = eje(k)[0]; g.letterSpacing = k.sp / 100 * k.tam + "px"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round" }
-function mide(k, t) {                                                          // tamano sin girar y donde poner la linea base
-  pluma(_med, k); const m = _med.measureText(t), sx = k.an / eje(k)[1], an = m.width, al = m.actualBoundingBoxAscent, ba = m.actualBoundingBoxDescent
-  let w = an, h = al + ba, R = 0, baja = 0
+// Un texto es una cadena o { t, st }: st lleva, por letra, null o lo que tiene distinto de la capa (letra, peso, ancho, espacio, color; z: tamano respecto a la capa).
+function mide(k, x) {                                                          // tamano sin girar, y donde va cada linea y cada trozo del mismo estilo
+  const t = x.t ?? x, st = x.st, sx = k.an / eje(k)[1], L = []; let n = 0
+  for (const s of t.split("\n")) {
+    const l = { v: [], an: 0, al: 0, ba: 0, T: 0 }; L.push(l)
+    for (let i = 0, j; i < s.length || !i && L.length === 1 && !t.includes("\n"); i = j) {
+      const q = st?.[n + i] || null; j = i + 1; while (j < s.length && (st?.[n + j] || null) === q) j++; if (!q) while (j < s.length && !st?.[n + j]) j++
+      const kr = q ? { ...k, ...q, tam: k.tam * (q.z || 1) } : k; pluma(_med, kr); const m = _med.measureText(s.slice(i, j)), e = q ? kr.an / eje(kr)[1] / sx : 1
+      l.v.push({ s: s.slice(i, j), i: n + i, k: kr, e, x: l.an, an: m.width * e }); l.an += m.width * e; l.al = Math.max(l.al, m.actualBoundingBoxAscent); l.ba = Math.max(l.ba, m.actualBoundingBoxDescent); l.T = Math.max(l.T, kr.tam)
+    }
+    l.T ||= k.tam; n += s.length + 1
+  }
+  if (L.length > 1) for (const l of L) l.al = Math.max(l.al, .5 * l.T)
+  const an = Math.max(...L.map(l => l.an)); let y = 0; L.forEach((l, i) => { if (i) y += 1.08 * l.T; l.y = y })
+  const h0 = L[0].al + y + L.at(-1).ba; let w = an, h = h0, R = 0, baja = 0
+  for (const l of L) { l.y += L[0].al - h0 / 2; l.x = k.al === "left" ? -an / 2 : k.al === "right" ? an / 2 - l.an : -l.an / 2; for (const r of l.v) r.x += l.x + r.an / 2 }          // r.x: el centro del trozo
   if (k.arco && an) { const a = Math.abs(k.arco) * Math.PI / 180; R = an / (k.arco * Math.PI / 180); const s = Math.abs(R) * (1 - Math.cos(a / 2)); w = a < Math.PI ? 2 * Math.abs(R) * Math.sin(a / 2) + h * Math.sin(a / 2) : 2 * Math.abs(R) + h; h += s; baja = -Math.sign(R) * s / 2 }
-  return { an, al, ba, sx, R, baja, w: w * sx, h, cy: (al - ba) / 2 }
+  return { L, an, sx, R, baja, w: w * sx, h, varios: L.some(l => l.v.some(r => r.k !== k)) }
+}
+function sitios(k, x) {                                                        // cada letra: i, su centro, su giro y su tamano, sin girar la capa
+  const m = mide(k, x), v = []
+  for (const l of m.L) for (const r of l.v) { let a = r.x - r.an / 2, i = r.i; pluma(_med, r.k); for (const c of r.s) { const an = _med.measureText(c).width * r.e, q = a + an / 2, b = m.R ? q / m.R : 0; v.push({ i, an: an * m.sx, al: l.al, ba: l.ba, b, x: (m.R ? m.R * Math.sin(b) - l.y * Math.sin(b) : q) * m.sx, y: m.R ? m.baja + m.R - m.R * Math.cos(b) + l.y * Math.cos(b) : l.y }); a += an; i += c.length } }
+  return v
 }
 const _hechos = new Map()
 function capaTexto(k, t) {                                                     // el texto ya pintado, centrado en su propio canvas
-  const llave = JSON.stringify([{ ...k, x: 0, y: 0 }, t]), y = _hechos.get(llave); if (y) return y
+  const llave = JSON.stringify([{ ...k, x: 0, y: 0 }, t.t ?? t, t.st]), y = _hechos.get(llave); if (y) return y
   const m = mide(k, t), T = k.tam, on = n => k[n][0] ? k[n][1] / 100 : 0
   const borde = on("borde") * .2 * T, vol = on("vol") * .45 * T, glow = on("glow") * .4 * T, som = on("sombra"), L = on("brillo") * .04 * T, px = on("placa") * T, py = px * .56
   const mg = borde + vol + glow * 2.6 + som * .35 * T + 6, w = m.w / 2 + Math.max(mg, px + 3), h = m.h / 2 + Math.max(mg, py + 3) + T * .15, a = k.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), se = Math.abs(Math.sin(a))
   const cw = Math.min(2200, Math.ceil(w * co + h * se) * 2), ch = Math.min(2200, Math.ceil(w * se + h * co) * 2), sal = nuevo(cw, ch), ctx = sal.getContext("2d")
-  const letras = (g, dx = 0, dy = 0, raya) => {
-    const op = (s, x, y) => raya ? g.strokeText(s, x, y) : g.fillText(s, x, y)
-    if (!m.R) return op(t, dx, dy + m.cy)
-    let x = -m.an / 2; for (const c of t) { const lw = _ancho(k, c), b = (x + lw / 2) / m.R; g.save(); g.translate(dx + m.R * Math.sin(b), dy + m.baja + m.R - m.R * Math.cos(b)); g.rotate(b); op(c, 0, m.cy); g.restore(); x += lw }
+  const letras = (g, dx = 0, dy = 0, raya, solo) => {
+    const op = (s, x, y, e) => { if (e !== 1) { g.save(); g.translate(x, y); g.scale(e, 1); x = y = 0 } raya ? g.strokeText(s, x, y) : g.fillText(s, x, y); if (e !== 1) g.restore() }
+    for (const l of m.L) for (const r of l.v) {
+      if (solo && !solo(r, l)) continue; if (m.varios) pluma(g, r.k)
+      if (!m.R) { op(r.s, dx + r.x, dy + l.y, r.e); continue }
+      let x = r.x - r.an / 2; for (const c of r.s) { const lw = _ancho(r.k, c) * r.e, b = (x + lw / 2) / m.R; g.save(); g.translate(dx + m.R * Math.sin(b), dy + m.baja + m.R - m.R * Math.cos(b)); g.rotate(b); op(c, 0, l.y, r.e); g.restore(); x += lw }
+    }
   }
   const capa = f => { const c = nuevo(cw, ch), g = c.getContext("2d"); g.translate(cw / 2, ch / 2); g.rotate(a); g.scale(m.sx, 1); pluma(g, k); f(g); return c }
-  const hueco = k.rel === "nada" || k.op < 100, vacia = g => { if (hueco) { g.filter = "none"; g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; letras(g) } }
+  const trozos = m.L.flatMap(l => l.v), nada = r => r.k.rel === "nada", lleno = r => !nada(r), hueco = k.op < 100 || trozos.some(nada), pinta = trozos.some(lleno), vacia = g => { if (hueco) { g.filter = "none"; g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; letras(g, 0, 0, 0, k.op < 100 ? null : nada) } }
   const echa = (c, op = 1) => { ctx.globalAlpha = op; ctx.drawImage(c, 0, 0); ctx.globalAlpha = 1 }
   if (px) echa(capa(g => { g.fillStyle = k.placa[2]; g.beginPath(); g.roundRect(-m.w / m.sx / 2 - px, -m.h / 2 - py, m.w / m.sx + 2 * px, m.h + 2 * py, k.placa[3] / 100 * (m.h / 2 + py)); g.fill() }))
-  if (som) echa(capa(g => { g.filter = `blur(${(.025 + som * .06) * T}px)`; g.fillStyle = g.strokeStyle = k.sombra[2]; g.lineWidth = borde; const d = som * .14 * T; if (k.rel !== "nada") letras(g, d * .7, d); if (borde) letras(g, d * .7, d, 1); vacia(g) }), .5 + som * .4)
+  if (som) echa(capa(g => { g.filter = `blur(${(.025 + som * .06) * T}px)`; g.fillStyle = g.strokeStyle = k.sombra[2]; g.lineWidth = borde; const d = som * .14 * T; if (pinta) letras(g, d * .7, d, 0, lleno); if (borde) letras(g, d * .7, d, 1); vacia(g) }), .5 + som * .4)
   if (glow) for (const [r, o] of [[1, .9], [.45, .9], [.18, .8]]) echa(capa(g => { g.filter = `blur(${glow * r}px)`; g.fillStyle = g.strokeStyle = k.glow[2]; g.lineWidth = glow * r * .35; letras(g); letras(g, 0, 0, 1); vacia(g) }), o)
   if (vol) echa(capa(g => { const o = oscuro(k.vol[2], .55); g.lineWidth = borde; for (let i = vol; i > 0; i -= Math.max(.5, vol / 60)) { g.fillStyle = g.strokeStyle = i > vol / 2 ? o : k.vol[2]; const d = i * .7071; if (borde) letras(g, d, d, 1); letras(g, d, d) } vacia(g) }))
   if (borde) echa(capa(g => { g.strokeStyle = k.borde[2]; g.lineWidth = borde; letras(g, 0, 0, 1); vacia(g) }))
-  if (k.rel !== "nada") echa(capa(g => {
-    const ar = -m.h / 2, ab = m.h / 2, iz = -m.an / 2; g.fillStyle = k.rel === "solid" ? k.c : horizontal(k.g) ? degrada(g, coloresDe(k), iz, 0, -iz, 0) : degrada(g, coloresDe(k), 0, ar, 0, ab); letras(g); g.globalCompositeOperation = "source-atop"
-    if (k.rel === "rayas") { g.fillStyle = oscuro(k.borde[2], .9); for (let y = 0; y < ab; y += T * .085) g.fillRect(iz - T, y, m.an + 2 * T, T * .012 + y * .075) }
-    if (L) for (const [d, c] of [[L, alfa(k.brillo[2], .85)], [-L, "rgba(0,0,0,.35)"]]) {
-      const b = capa(q => { q.save(); q.resetTransform(); q.fillStyle = c; q.fillRect(0, 0, cw, ch); q.restore(); q.globalCompositeOperation = "destination-out"; q.fillStyle = "#000"; letras(q, d, d) }); g.save(); g.resetTransform(); g.drawImage(b, 0, 0); g.restore()
-    }
-  }), k.op / 100)
+  const tinta = r => JSON.stringify([r.k.rel, r.k.c, r.k.c2, r.k.g])                                              // cada linea y cada color, por su lado: asi el degradado empieza y acaba en su linea
+  for (const l of m.L) for (const ll of new Set(l.v.filter(lleno).map(tinta))) {
+    const solo = (r, q) => q === l && tinta(r) === ll, q = l.v.find(r => tinta(r) === ll).k
+    echa(capa(g => {
+      const ar = m.R ? -m.h / 2 : l.y - l.al, ab = m.R ? m.h / 2 : l.y + l.ba, me = (ar + ab) / 2, iz = l.x; g.fillStyle = q.rel === "solid" ? q.c : horizontal(q.g) ? degrada(g, coloresDe(q), iz, 0, iz + l.an, 0) : degrada(g, coloresDe(q), 0, ar, 0, ab); letras(g, 0, 0, 0, solo); g.globalCompositeOperation = "source-atop"
+      if (q.rel === "rayas") { g.fillStyle = oscuro(k.borde[2], .9); for (let y = 0; y < ab - me; y += T * .085) g.fillRect(iz - T, me + y, l.an + 2 * T, T * .012 + y * .075) }
+      if (L) for (const [d, c] of [[L, alfa(k.brillo[2], .85)], [-L, "rgba(0,0,0,.35)"]]) {
+        const b = capa(q => { q.save(); q.resetTransform(); q.fillStyle = c; q.fillRect(0, 0, cw, ch); q.restore(); q.globalCompositeOperation = "destination-out"; q.fillStyle = "#000"; letras(q, d, d, 0, solo) }); g.save(); g.resetTransform(); g.drawImage(b, 0, 0); g.restore()
+      }
+    }), k.op / 100)
+  }
   if (_hechos.size > 90) _hechos.delete(_hechos.keys().next().value)
   _hechos.set(llave, sal); return sal
 }
 const _ancho = (k, c) => { pluma(_med, k); return _med.measureText(c).width }
-const ponTexto = (g, k, t) => { if (!t.trim()) return; const c = capaTexto(k, t); g.drawImage(c, Math.round(k.x - c.width / 2), Math.round(k.y - c.height / 2)) }
+const ponTexto = (g, k, t) => { if (!(t.t ?? t).trim()) return; const c = capaTexto(k, t); g.drawImage(c, Math.round(k.x - c.width / 2), Math.round(k.y - c.height / 2)) }
 
 const BASE = { f: "Bahnschrift", w: 700, an: 100, it: 0, sp: 0, rot: 0, arco: 0, rel: "solid", c: "#ffffff", c2: "#4fd8ff", g: 0, op: 100, borde: [0, 25, "#000000"], sombra: [0, 50, "#000000"], glow: [0, 50, "#ff2bd6"], vol: [0, 25, "#8e1c5c"], brillo: [0, 35, "#ffffff"], placa: [0, 50, "#ffd23c", 100] }
 const ESTILOS = {

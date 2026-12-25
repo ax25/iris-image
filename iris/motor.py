@@ -526,7 +526,7 @@ class Galeria:
                     with open(os.path.join(ruta, n), encoding="utf8") as f:
                         d = json.load(f)
                     if "msj" in d or os.path.exists(self.png(n[:-5])):
-                        self.v[n[:-5]] = d
+                        self.v[n[:-5]] = {**d, "va": "cancelled"} if d.get("va") == "tx" else d      # el programa se cerro a medias
                 except (OSError, ValueError):
                     pass
         try:
@@ -573,6 +573,19 @@ class Galeria:
             self.version += 1
         return i
 
+    def marca(self, i, va=None):
+        """Como acabo una emision mia: None, enviada entera; "cancelled" o "failed", no."""
+        with self.cerrojo:
+            if i not in self.v:
+                return
+            d = {k: v for k, v in self.v[i].items() if k != "va"} | ({"va": va} if va else {})
+            r = os.path.join(self.ruta, i + ".json")
+            with open(r + ".nuevo", "w", encoding="utf8") as f:
+                json.dump(d, f, ensure_ascii=False)
+            os.replace(r + ".nuevo", r)
+            self.v[i] = d
+            self.version += 1
+
     def lista(self):
         with self.cerrojo:
             return [{"id": i, **d, **({"viejo": True} if i in self.viejas else {})} for i, d in sorted(self.v.items(), key=lambda p: -p[1]["t"])]
@@ -580,7 +593,7 @@ class Galeria:
     def enviada(self, num):
         """La ultima imagen que envie con ese numero, o la ultima de todas si no se dice."""
         with self.cerrojo:
-            v = [(d["t"], i) for i, d in self.v.items() if d["tipo"] == "tx" and "msj" not in d and (num is None or (d.get("ficha") or {}).get("num") == num)]
+            v = [(d["t"], i) for i, d in self.v.items() if d["tipo"] == "tx" and "msj" not in d and "va" not in d and (num is None or (d.get("ficha") or {}).get("num") == num)]
         return max(v)[1] if v else None
 
     def quita(self, i):

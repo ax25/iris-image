@@ -40,7 +40,7 @@ When something arrives it says **Signal detected**: sometimes already with the o
 
 ### The log
 
-Newest at the top. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture.
+Newest at the top. Green: calling CQ. Red: for you. Yellow: sent by you. No colour: between other stations, or not known. The big number is the SNR at which you received it; for what you send, the SNR at which they say they received you, if a report arrives. RPT, AGN and HD are short messages, with no picture. What you send appears as soon as it starts, as **Transmitting**; if you stop it, it stays as **Cancelled**, and if the radio fails, as **Not sent**.
 
 **Clear** empties the list without deleting anything. **Show older** brings it all back. Cleared pictures still count to add up repeats.
 
@@ -57,7 +57,8 @@ What you see is exactly what is sent. At the bottom right: who it is for (**Call
 - **IRIS-30s** is quicker: good signals, busy frequencies. **IRIS-60s** has more detail and copes better with weak signals and fading.
 - **Preview**, under the orange button, shows how the picture would arrive in each mode with a perfect signal: the real transmission, read by the real receiver, with no noise. Switch between **Original**, **IRIS-30s** and **IRIS-60s** to compare. On the air it can arrive like that or worse, never better. It does not transmit.
 - **Change photo**: you can also drop or paste one. **Crop**: framing, rotation, mirror, or a plain background.
-- **Text**: 20 styles; each text is a layer. The corners change the size, the sides the width, and the orange dot rotates it. **Fit** makes it as big as possible. **Your call**, **Their call**, **Locator** and **Report** insert values that update themselves. When you reply, a text that starts with CQ changes by itself to "F4XYZ DE EA3GNU", and moves or shrinks if it no longer fits. The design keeps the CQ, and **Call CQ** brings it back. A CQ in the middle of a sentence is left alone.
+- **Text**: 20 styles; each text is a layer. The corners change the size, the sides the width, and the orange dot rotates it. **Fit** makes it as big as possible. **Your call**, **Their call**, **Locator** and **Report** insert values that update themselves. When you reply, a text that starts with CQ changes by itself to "F4XYZ DE EA3GNU", and moves or shrinks if it no longer fits. The design keeps the CQ, and **Call CQ** brings it back. A CQ in the middle of a sentence, or one that you type while replying, is left alone. Once the reply has been sent, going back to Transmit starts a new CQ.
+- A text can have **several lines** (Enter), aligned **Left**, **Center** or **Right**. To change only a part, select it with the mouse, in the text box or with a double click on the picture (keep the button down to take more words): font, size, width, weight, spacing and color then apply only to it. **Whole text** goes back to changing everything.
 - **Effects**, **Frame** and **Templates**, where you can also save your own designs.
 - **Their picture**, only when replying: the other station's picture. It goes by itself to the corner where it covers least text. You can choose the corner, size and border, drag it, stretch it or remove it. It is not saved inside your designs, and **Call CQ** removes it.
 - Keys: Ctrl+Z and Ctrl+Y, Ctrl+D duplicates, Delete removes, the arrows move (with Shift, 10 at a time). Hold Alt while dragging to avoid snapping to the centre.

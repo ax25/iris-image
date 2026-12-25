@@ -487,10 +487,18 @@ class Api:
                 raise ValueError("Already playing")
             self._tx = {"que": que, "s": 0, "total": seg + 9}
             self._para.clear()
-        threading.Thread(target=self._toca, args=(que, call, f, rgb, seg, img)).start()
+        i = None
+        if que == "tx":                                                     # en el registro desde el primer momento; al acabar se dice como fue
+            d = dict(tipo="tx", t=round(time.time()), call=call, va="tx")
+            try:
+                i = self._gal.mete(None, dict(d, seg=3, ficha=None, msj=f, img=img)) if rgb is None else self._gal.mete(self._m._png(rgb), dict(d, seg=seg, ficha=f, **({"otra": True} if img else {})))
+            except OSError:
+                self._tx = None
+                raise
+        threading.Thread(target=self._toca, args=(que, call, f, rgb, seg, img, i)).start()
 
-    def _toca(self, que, call, f, rgb, seg, img):
-        t, con, nota = self._radio, que == "tx", None
+    def _toca(self, que, call, f, rgb, seg, img, i):
+        t, con, nota, va = self._radio, que == "tx", None, "failed"
         try:
             x = self._m.audio(rgb, call, seg, f) if rgb is not None else self._m.audio_mensaje(call, *f.values())
             self._tx = {"que": que, "s": 0, "total": len(x) / self._m.FS}
@@ -498,7 +506,6 @@ class Api:
                 self._rx.corta()                                            # si estaba entrando una imagen, se queda lo que haya llegado
                 t.pasa_a_tx()
                 time.sleep(.25)
-            inicio = time.time()
 
             def avance(s):
                 self._tx = {"que": que, "s": round(s, 1), "total": len(x) / self._m.FS}
@@ -508,22 +515,27 @@ class Api:
                 ok = self._m.reproduce(x * self._aj["nivel"] / 100, self._aj["salida"], self._para, avance)
             else:
                 ok = self._m.reproduce(x * .5, self._m.PREDETERMINADO, self._para, avance)
+            va = None if ok else "cancelled"
             if ok and rgb is None and con:
-                self._gal.mete(None, dict(tipo="tx", t=round(inicio), call=call, seg=3, ficha=None, msj=f, img=img))
                 nota = {"ok": "Message sent"}
             elif ok and que == "tx":
                 time.sleep(.2)
-                self._gal.mete(self._m._png(rgb), dict(tipo="tx", t=round(inicio), call=call, seg=seg, ficha=f, **({"otra": True} if img else {})))
-                if not img:                                                 # al repetir, el numero es el de la primera vez
+                if not img or f.get("num") == self._aj["num"]:                                                 # al repetir, el numero es el de la primera vez
                     self._aj["num"] = self._aj["num"] % 255 + 1
                     self._guarda()
                 nota = {"ok": "Picture sent"}
         except Exception as e:
             nota = {"error": str(e)}
+            va = "cancelled" if self._para.is_set() else "failed"
         finally:
             if con and not t.suelta():
                 nota = {"error": "The radio did not confirm that it stopped transmitting. Check it now!"}
             self._rx.limpia()
+            if i:
+                try:
+                    self._gal.marca(i, va)
+                except OSError as e:
+                    nota = nota if nota and "error" in nota else {"error": str(e)}
             self._tx = None
             self._aviso = nota or self._aviso
 

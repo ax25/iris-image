@@ -14,14 +14,38 @@ const PLANTILLAS = {
 const CLAVES = [["Your call", "{MYCALL}"], ["Their call", "{CALL}"], ["Locator", "{LOC}"], ["Report", "{REPORT}"]]
 const SUYA0 = { id: "", call: "", esq: 3, x: 0, y: 0, tam: 25, borde: 4, c: "#ffffff" }, MARGEN = 14                    // la imagen del corresponsal, en pequeno. esq: 0-3 esquina, -1 donde se deje; tam: % del ancho
 const E = {
-  foto: null, fich: null, e: DIS0(), sel: 0, util: "Text", hist: [], reh: [], disenos: [], cambia: () => {}, cambiaFoto: () => {}, avisa: () => {}, claves: () => ({}),
+  foto: null, fich: null, e: DIS0(), sel: 0, util: "Text", hist: [], reh: [], disenos: [], cambia: () => {}, cambiaFoto: () => {}, escrito: () => {}, avisa: () => {}, claves: () => ({}),
   get hay() { return !!this.foto && this.e.foto.fondo < 0 || this.e.foto.fondo >= 0 },
   get capa() { return this.e.capas[this.sel] },
-  dice(t, cq = this._cq) {                                                    // al contestar, el CQ del comienzo es quien recibe: "CQ EA3GNU" se ve "F4XYZ DE EA3GNU". El diseno guarda el CQ
+  dice(k, cq) { return this.rico(k, cq).t },
+  rico(k, cq = this._cq || k.tal) {                                           // lo que se ve, con el estilo de cada letra (st) y de que letras del original sale (de). Al contestar, el CQ del comienzo es quien recibe: "CQ EA3GNU" se ve "F4XYZ DE EA3GNU". El diseno guarda el CQ. Si se escribio a mano mientras se contestaba (tal), se deja como esta
+    let t = k.t; const st = k.tr ? this.letras(k) : null, de = Array.from({ length: t.length }, (_, i) => [i, i + 1])
+    const pone = (a, z, s) => { t = t.slice(0, a) + s + t.slice(z); if (st) st.splice(a, z - a, ...Array(s.length).fill(st[a] || null)); const o = de[a] && [de[a][0], de[z - 1][1]]; de.splice(a, z - a, ...Array(s.length).fill(o)) }
     const c = this.claves(), a = c.CALL || "", m = !cq && a.length > 2 && /\d/.test(a) && /^(\s*)CQ(?:\s+CQ)*(?:\s+DX)?(?![\w/])(\s+DE(?!\w))?/i.exec(t)
-    if (m) { const z = t.slice(m[0].length), y = z.trimStart().toUpperCase(); t = m[1] + a + (m[2] || y.startsWith("{MYCALL}") || c.MYCALL && y.startsWith(c.MYCALL) ? " DE" : "") + z }
-    return t.replace(/\{(MYCALL|CALL|LOC|REPORT)\}/g, (_, k) => c[k] || "")
+    if (m) { const y = t.slice(m[0].length).trimStart().toUpperCase(); pone(m[1].length, m[0].length, a + (m[2] || y.startsWith("{MYCALL}") || c.MYCALL && y.startsWith(c.MYCALL) ? " DE" : "")) }
+    for (let q, i = 0; q = /\{(MYCALL|CALL|LOC|REPORT)\}/.exec(t.slice(i));) { const s = c[q[1]] || ""; pone(i + q.index, i + q.index + q[0].length, s); i += q.index + s.length }
+    return { t, st, de }
   },
+
+  // ---------- estilo por letras. k.tr: [cuantas, estilo o 0], ... ; si no hay, todo es como la capa
+  letras(k) { const v = []; for (const [n, s] of k.tr || []) for (let i = 0; i < n; i++) v.push(s || null); v.length = k.t.length; return Array.from(v, s => s || null) },
+  ponLetras(k, v) {
+    const r = []; let u; for (const s of v) { const j = s && Object.keys(s).length ? JSON.stringify(s) : ""; if (r.length && j === u) r.at(-1)[0]++; else r.push([1, j ? JSON.parse(j) : 0]); u = j }
+    if (r.some(q => q[1])) k.tr = r; else delete k.tr
+  },
+  escribe(k, t) {                                                             // cambia el texto; lo nuevo toma el estilo de la letra de antes
+    const a = k.t, v = this.letras(k); let i = 0, f = 0; while (i < a.length && i < t.length && a[i] === t[i]) i++; while (f < a.length - i && f < t.length - i && a.at(-1 - f) === t.at(-1 - f)) f++
+    v.splice(i, a.length - i - f, ...Array(t.length - i - f).fill(v[i ? i - 1 : 0] || null)); k.t = t; this.ponLetras(k, v)
+  },
+  _mar: null,                                                                 // lo seleccionado: { i: capa, a, z }
+  get mar() { const m = this._mar, k = this.capa; return this.util === "Text" && k && m?.i === this.sel && m.a < m.z && m.z <= k.t.length ? m : null },
+  marca(a, z) { this._mar = a == null || a >= z ? null : { i: this.sel, a, z } },
+  pon(n, x) {                                                                 // en lo seleccionado, o en todo el texto
+    const k = this.capa, m = this.mar, color = ["rel", "c", "c2", "g"]
+    if (m) { const v = this.letras(k); for (let i = m.a; i < m.z; i++) { v[i] = { ...v[i] }; if (n === "tam") v[i].z = +(x / k.tam).toFixed(3); else v[i][n] = x } return this.ponLetras(k, v) }
+    k[n] = x; if (k.tr && n !== "tam") this.ponLetras(k, this.letras(k).map(s => { if (!s) return s; s = { ...s }; for (const q of color.includes(n) ? color : [n]) delete s[q]; return s }))
+  },
+  como() { const k = this.capa, m = this.mar, v = this.ve(k), s = m && this.letras(k)[m.a]; return m ? { ...k, ...s, tam: Math.round(v.tam * (s?.z || 1)) } : { ...k, tam: v.tam } },          // lo que ensenan los mandos
 
   // ---------- deshacer
   foto1() { return { c: JSON.stringify(this.e), f: this.foto, b: this.fich } },
@@ -55,7 +79,7 @@ const E = {
   conFoto() {                                                                 // foto con efectos; se rehace solo si algo suyo cambia
     if (this.foto) this.encuadre(); const n = JSON.stringify(this.e.foto); if (this._n !== n || this._f !== this.foto) { this._n = n; this._f = this.foto; this._c = aplicaFoto(this.base(), this.e.foto) } return this._c
   },
-  dibuja(g, suya = true) { g.drawImage(this.conFoto(), 0, 0); const m = this.e.marco; g.save(); (MARCOS[m.n] || MARCOS.None)(g, m.v / 100, m.c, m.c2); g.restore(); for (const k of this.e.capas) ponTexto(g, this.ve(k), this.dice(k.t)); if (suya) this.ponMini(g) },
+  dibuja(g, suya = true) { g.drawImage(this.conFoto(), 0, 0); const m = this.e.marco; g.save(); (MARCOS[m.n] || MARCOS.None)(g, m.v / 100, m.c, m.c2); g.restore(); for (const k of this.e.capas) ponTexto(g, this.ve(k), this.rico(k)); if (suya) this.ponMini(g) },
   exporta() { const c = nuevo(W, H); this.dibuja(c.getContext("2d")); return c.toDataURL("image/png") },
   mini() { const c = nuevo(W, H), d = nuevo(200, 150), g = d.getContext("2d"); this._cq = true; this.dibuja(c.getContext("2d"), false); this._cq = false; g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, 200, 150); return d.toDataURL("image/png") },
   pinta() { if (this._p) return; this._p = requestAnimationFrame(() => { this._p = 0; this.ya() }) },
@@ -63,17 +87,18 @@ const E = {
     const g = $("#lienzo").getContext("2d"); this.dibuja(g); this.asas()
     if (this.util === "Photo" && this.foto && this.e.foto.fondo < 0) { g.strokeStyle = "rgba(255,255,255,.45)"; g.lineWidth = 1; g.beginPath(); for (const i of [1, 2]) { g.moveTo(W * i / 3, 0); g.lineTo(W * i / 3, H); g.moveTo(0, H * i / 3); g.lineTo(W, H * i / 3) } g.stroke() }
     for (const [d, l] of [["v", this.guia?.[0]], ["h", this.guia?.[1]]]) { if (!l) continue; g.strokeStyle = "#ffb020"; g.lineWidth = 1; g.beginPath(); if (d === "v") { g.moveTo(W / 2, 0); g.lineTo(W / 2, H) } else { g.moveTo(0, H / 2); g.lineTo(W, H / 2) } g.stroke() }
+    if (this.mar) { /* subrayado: un fondo cambiaria el color que se esta eligiendo */ const m = this.mar, k = this.ve(this.capa), r = this.rico(this.capa); g.save(); g.translate(k.x, k.y); g.rotate(k.rot * Math.PI / 180); for (const c of sitios(k, r)) if (r.de[c.i]?.[0] < m.z && r.de[c.i][1] > m.a) { g.save(); g.translate(c.x, c.y); g.rotate(c.b); for (const [q, y, h] of [["#06222c", 6, 6], ["#4fd8ff", 7, 4]]) { g.fillStyle = q; g.fillRect(-c.an / 2, c.ba + y, c.an + .5, h) } g.restore() } g.restore() }
     this.tras?.()
   },
-  caja(k) { k = this.ve(k); return { ...this.medida(k, this.dice(k.t)), x: k.x, y: k.y } },
+  caja(k) { k = this.ve(k); return { ...this.medida(k, this.rico(k)), x: k.x, y: k.y } },
   ve(k) {                                                                     // la capa tal como se pinta: si el indicativo alarga el texto, se aparta del borde y, si aun no cabe, encoge. La guardada no cambia
-    const t = this.dice(k.t), o = this.dice(k.t, true); if (t === o) return k
+    const t = this.rico(k), o = this.rico(k, true); if (t.t === o.t) return k
     const a = k.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), se = Math.abs(Math.sin(a)), q = (k, t) => { const b = this.medida(k, t); return [b.w * co + b.h * se, b.w * se + b.h * co] }
     const [w0, h0] = q(k, o), v = { ...k }; let [w, h] = q(k, t); const z = Math.min(Math.max(w0, W - 24) / w, Math.max(h0, H - 24) / h); if (z < 1) { v.tam = Math.max(10, Math.floor(k.tam * z)); [w, h] = q(v, t) }
     const mete = (x, l0, l, L) => { const i = Math.min(12, x - l0 / 2), f = Math.max(L - 12, x + l0 / 2); return l >= f - i ? (i + f) / 2 : Math.max(i + l / 2, Math.min(f - l / 2, x)) }
     v.x = Math.round(mete(k.x, w0, w, W)); v.y = Math.round(mete(k.y, h0, h, H)); return v
   },
-  medida(k, t) { const m = mide(k, t || " "), p = k.placa[0] ? k.placa[1] / 100 * k.tam : 0, b = k.borde[0] ? k.borde[1] / 500 * k.tam : 0; return { w: Math.max(14, m.w) + 2 * p + b + 12, h: Math.max(14, m.h) + 1.12 * p + b + 12 } },
+  medida(k, t) { const m = mide(k, (t.t ?? t) ? t : " "), p = k.placa[0] ? k.placa[1] / 100 * k.tam : 0, b = k.borde[0] ? k.borde[1] / 500 * k.tam : 0; return { w: Math.max(14, m.w) + 2 * p + b + 12, h: Math.max(14, m.h) + 1.12 * p + b + 12 } },
   asas() {
     const u = this.util === "Theirs" && this.e.suya, k = this.util === "Text" && this.capa, c = $("#caja"); c.hidden = !k && !u; c.classList.toggle("lisa", !!u)
     if (u) { const { w, h, b } = this.sitio(); c.style.cssText = `left:${(u.x - w / 2 - b) / W * 100}%;top:${(u.y - h / 2 - b) / H * 100}%;width:${(w + 2 * b) / W * 100}%;height:${(h + 2 * b) / H * 100}%`; return }
@@ -111,12 +136,12 @@ const E = {
 
   // ---------- capas
   nueva(est) { this.apunta(); const s = est || "Sticker"; this.e.capas.push(estila(s, { t: "Text", tam: s === "Badge" ? 34 : 64, x: 320, y: Math.min(420, 90 + 70 * (this.e.capas.length % 5)) })); this.sel = this.e.capas.length - 1; this.util = "Text"; this.todo(); const i = $("#dis .ent"); i.focus(); i.select() },
-  estilo(n) { const k = this.capa; if (!k) return this.nueva(n); this.apunta(); this.e.capas[this.sel] = estila(n, { t: k.t, tam: k.tam, x: k.x, y: k.y, rot: k.rot, arco: k.arco, sp: k.sp }); this.todo() },
-  borra(i = this.sel) { if (!this.e.capas[i]) return; this.apunta(); this.e.capas.splice(i, 1); this.sel = i === this.sel ? -1 : this.sel > i ? this.sel - 1 : this.sel; this.todo() },
+  estilo(n) { const k = this.capa; if (!k) return this.nueva(n); this.apunta(); this.e.capas[this.sel] = estila(n, { t: k.t, tam: k.tam, x: k.x, y: k.y, rot: k.rot, arco: k.arco, sp: k.sp, tal: k.tal, al: k.al }); this.todo() },
+  borra(i = this.sel) { if (!this.e.capas[i]) return; this.apunta(); this.e.capas.splice(i, 1); this.marca(); this.sel = i === this.sel ? -1 : this.sel > i ? this.sel - 1 : this.sel; this.todo() },
   dobla() { const k = this.capa; if (!k) return; this.apunta(); this.e.capas.push({ ...structuredClone(k), x: Math.min(W, k.x + 18), y: Math.min(H, k.y + 18) }); this.sel = this.e.capas.length - 1; this.todo() },
   cabe() {                                                                    // tan grande como quepa, girado y todo, y centrado a lo ancho
-    const k = this.capa; if (!k || !this.dice(k.t).trim()) return; this.apunta(); const a = k.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), se = Math.abs(Math.sin(a)), v = k.tam; k.tam = 100
-    const t = this.dice(k.t), b = this.medida(k, t), w = b.w * co + b.h * se, h = b.w * se + b.h * co; k.tam = Math.max(10, Math.min(260, Math.floor(100 * Math.min((W - 24) / w, (H - 24) / h)))); const r = this.medida(k, t), y = (r.w * se + r.h * co) / 2 + 6
+    const k = this.capa; if (!k || !this.dice(k).trim()) return; this.apunta(); const a = k.rot * Math.PI / 180, co = Math.abs(Math.cos(a)), se = Math.abs(Math.sin(a)), v = k.tam; k.tam = 100
+    const t = this.rico(k), b = this.medida(k, t), w = b.w * co + b.h * se, h = b.w * se + b.h * co; k.tam = Math.max(10, Math.min(260, Math.floor(100 * Math.min((W - 24) / w, (H - 24) / h)))); const r = this.medida(k, t), y = (r.w * se + r.h * co) / 2 + 6
     k.x = W / 2; k.y = Math.round(Math.max(y, Math.min(H - y, k.y))); this.todo()
   },
   pone(d) { const b = DIS0(), f = { ...b.foto, ...structuredClone(d.foto || {}) }; for (const n in EXTRAS0) if (!Array.isArray(f[n])) f[n] = EXTRAS0[n]; return { foto: f, marco: { ...b.marco, ...d.marco }, capas: (d.capas || []).map(k => ({ ...structuredClone(BASE), t: "", tam: 60, x: 320, y: 240, est: "", ...structuredClone(k) })), suya: d.suya?.id ? { ...SUYA0, ...d.suya } : null } },
@@ -133,13 +158,14 @@ const _tabs = (l, o, d) => `<div class="tabs">${l.map(([v, t]) => `<button data-
 const _es = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 E.panel = function () {
   const k = this.util === "Text" && this.capa, f = this.e.foto, m = this.e.marco, u = this.util, s = this.e.suya
-  let h = `<div class="ti">Layers<button data-a="mas">+ Add text</button></div>` + (s ? `<div class="ca ${u === "Theirs" ? "on" : ""}" data-i="suya" tabindex="0"><i style="background:url(/g/${s.id}.png) center/cover"></i><p>Picture from ${_es(s.call)}</p><span>${s.tam}%</span><button data-q="suya" aria-label="Remove their picture" title="Remove their picture">×</button></div>` : "") + this.e.capas.map((c, i) => `<div class="ca ${i === this.sel && u === "Text" ? "on" : ""}" data-i="${i}" draggable="true" tabindex="0"><i style="background:${c.placa[0] ? c.placa[2] : c.rel === "solid" ? c.c : c.rel === "nada" ? "none" : css(coloresDe(c), horizontal(c.g))}"></i><p>${_es(this.dice(c.t).trim() || c.t || "Empty text")}</p><span>${c.est}</span><button data-q="${i}" aria-label="Delete text" title="Delete text">×</button></div>`).reverse().join("")
+  let h = `<div class="ti">Layers<button data-a="mas">+ Add text</button></div>` + (s ? `<div class="ca ${u === "Theirs" ? "on" : ""}" data-i="suya" tabindex="0"><i style="background:url(/g/${s.id}.png) center/cover"></i><p>Picture from ${_es(s.call)}</p><span>${s.tam}%</span><button data-q="suya" aria-label="Remove their picture" title="Remove their picture">×</button></div>` : "") + this.e.capas.map((c, i) => `<div class="ca ${i === this.sel && u === "Text" ? "on" : ""}" data-i="${i}" draggable="true" tabindex="0"><i style="background:${c.placa[0] ? c.placa[2] : c.rel === "solid" ? c.c : c.rel === "nada" ? "none" : css(coloresDe(c), horizontal(c.g))}"></i><p>${_es(this.dice(c).trim() || c.t || "Empty text")}</p><span>${c.est}</span><button data-q="${i}" aria-label="Delete text" title="Delete text">×</button></div>`).reverse().join("")
     + `<div class="ca ${u === "Effects" ? "on" : ""}" data-i="foto" tabindex="0"><i style="background:${f.fondo >= 0 ? css(FONDOS[f.fondo]) : "#93aab0"}"></i><p>${f.fondo >= 0 ? "Background" : "Photo"}</p><span>${f.efecto}</span></div>`
-  if (u === "Text") h += !k ? `<p class="g pis">Click a text to edit it, or pick a style below to add a new one.</p>` : `<div class="ti">Text<span><button data-a="cabe" title="Make the text as large as fits inside the picture">Fit</button><button data-a="dobla">Duplicate</button></span></div><input class="ent" data-v="t" maxlength="60" value="${_es(k.t)}" aria-label="Text"><div class="chi">${CLAVES.map(([n, c]) => `<button data-k="${c}">${n}</button>`).join("")}</div>
-    <div class="fu"><select data-v="f" aria-label="Font" style="font-family:'${k.f}'">${[...new Set([...FUENTES, k.f])].map(n => `<option ${n === k.f ? "selected" : ""} style="font-family:'${n}'">${n}</option>`).join("")}</select><button data-a="negra" class="${k.w >= 600 ? "on" : ""}" aria-label="Bold"><b>B</b></button><button data-a="cursiva" class="${k.it ? "on" : ""}" aria-label="Italic"><i>I</i></button></div>
-    ${_sl("Size", "tam", this.ve(k).tam, 10, 260)}${_sl("Width", "an", k.an, 50, 170, _TXT.an)}${_sl("Weight", "w", k.w, 300, 900, _TXT.w)}${_sl("Spacing", "sp", k.sp, -10, 60)}${_sl("Rotate", "rot", k.rot, -180, 180, _TXT.rot)}${_sl("Curve", "arco", k.arco, -180, 180, _TXT.arco)}
-    <div class="ti">Color</div>${_tabs([["solid", "Solid"], ["grad", "Gradient"], ["rayas", "Stripes"], ["nada", "None"]], k.rel, "rel")}${k.rel === "nada" ? "" : `<div class="mu">${k.rel === "solid" ? LISOS.map(c => `<button data-c="${c}" class="${k.c === c ? "on" : ""}" style="background:${c}" aria-label="${c}"></button>`).join("") + `<input type="color" data-v="c" value="${k.c}" aria-label="Your own color" title="Your own color">` : GRAD.map((c, i) => `<button data-g="${i}" class="${k.g === i ? "on" : ""}" style="background:${css(c, horizontal(i))}" aria-label="Gradient ${i + 1}"></button>`).join("") + `<button data-g="${PROPIO}" class="${k.g === PROPIO ? "on" : ""}" style="background:${css([k.c, k.c2])}" title="Your own gradient" aria-label="Your own gradient"></button>`}</div>${k.rel !== "solid" && k.g === PROPIO ? `<div class="dosc">From<input type="color" data-v="c" value="${k.c}">to<input type="color" data-v="c2" value="${k.c2}"></div>` : ""}${_sl("Opacity", "op", k.op, 0, 100, _TXT.op)}`}
-    <div class="ti">Effects</div>${_ef("Outline", "borde", k.borde)}${_ef("Shadow", "sombra", k.sombra)}${_ef("Glow", "glow", k.glow)}${_ef("Volume", "vol", k.vol)}${_ef("Shine", "brillo", k.brillo)}${_ef("Plate", "placa", k.placa)}`
+  const q = k && this.como(), solo = k && this.mar
+  if (u === "Text") h += !k ? `<p class="g pis">Click a text to edit it, or pick a style below to add a new one.</p>` : `<div class="ti">Text<span><button data-a="cabe" title="Make the text as large as fits inside the picture">Fit</button><button data-a="dobla">Duplicate</button></span></div><textarea class="ent" data-v="t" maxlength="200" rows="${Math.min(6, k.t.split("\n").length)}" aria-label="Text" spellcheck="false">\n${_es(k.t)}</textarea><div class="chi">${CLAVES.map(([n, c]) => `<button data-k="${c}">${n}</button>`).join("")}</div>${k.t.includes("\n") ? _tabs([["left", "Left"], ["center", "Center"], ["right", "Right"]], k.al || "center", "al").replace("tabs", "tabs alin") : ""}
+    ${this.mar ? `<div class="mar"><p>Only “${_es(k.t.slice(this.mar.a, this.mar.z).replace(/\n/g, " "))}”</p><button data-a="todo">Whole text</button></div>` : k.t.trim().length > 1 ? `<p class="g pis">Select part of the text to change only that part.</p>` : ""}
+    <div class="fu"><select data-v="f" aria-label="Font" style="font-family:'${q.f}'">${[...new Set([...FUENTES, q.f])].map(n => `<option ${n === q.f ? "selected" : ""} style="font-family:'${n}'">${n}</option>`).join("")}</select><button data-a="negra" class="${q.w >= 600 ? "on" : ""}" aria-label="Bold"><b>B</b></button><button data-a="cursiva" class="${q.it ? "on" : ""}" aria-label="Italic"><i>I</i></button></div>
+    ${_sl("Size", "tam", q.tam, 10, 260)}${_sl("Width", "an", q.an, 50, 170, _TXT.an)}${_sl("Weight", "w", q.w, 300, 900, _TXT.w)}${_sl("Spacing", "sp", q.sp, -10, 60)}${solo ? "" : _sl("Rotate", "rot", k.rot, -180, 180, _TXT.rot) + _sl("Curve", "arco", k.arco, -180, 180, _TXT.arco)}
+    <div class="ti">Color</div>${_tabs([["solid", "Solid"], ["grad", "Gradient"], ["rayas", "Stripes"], ["nada", "None"]], q.rel, "rel")}${q.rel === "nada" ? "" : `<div class="mu">${q.rel === "solid" ? LISOS.map(c => `<button data-c="${c}" class="${q.c === c ? "on" : ""}" style="background:${c}" aria-label="${c}"></button>`).join("") + `<input type="color" data-v="c" value="${q.c}" aria-label="Your own color" title="Your own color">` : GRAD.map((c, i) => `<button data-g="${i}" class="${q.g === i ? "on" : ""}" style="background:${css(c, horizontal(i))}" aria-label="Gradient ${i + 1}"></button>`).join("") + `<button data-g="${PROPIO}" class="${q.g === PROPIO ? "on" : ""}" style="background:${css([q.c, q.c2])}" title="Your own gradient" aria-label="Your own gradient"></button>`}</div>${q.rel !== "solid" && q.g === PROPIO ? `<div class="dosc">From<input type="color" data-v="c" value="${q.c}">to<input type="color" data-v="c2" value="${q.c2}"></div>` : ""}${solo ? "" : _sl("Opacity", "op", k.op, 0, 100, _TXT.op)}`}${solo ? "" : `<div class="ti">Effects</div>${_ef("Outline", "borde", k.borde)}${_ef("Shadow", "sombra", k.sombra)}${_ef("Glow", "glow", k.glow)}${_ef("Volume", "vol", k.vol)}${_ef("Shine", "brillo", k.brillo)}${_ef("Plate", "placa", k.placa)}`}`
   if (u === "Theirs" && s) h += `<div class="ti">Their picture<button data-q="suya">Remove</button></div><div class="esq">${["Top left", "Top right", "Bottom left", "Bottom right"].map((n, i) => `<button data-e="${i}" class="${s.esq === i ? "on" : ""}" aria-label="${n}" title="${n}"><i></i></button>`).join("")}</div>${_sl("Size", "suya.tam", s.tam, 12, 60, v => v + "%")}${_sl("Border", "suya.borde", s.borde, 0, 16)}<div class="dosc">Border color<input type="color" data-v="suya.c" value="${s.c}"></div>`
   if (u === "Photo") h += `<div class="ti">Crop<button data-a="encuadre">Reset</button></div>${this.foto && f.fondo < 0 ? `<div class="bo"><button data-a="gira">Rotate 90°</button><button data-a="espejo">Mirror</button></div>` : ""}` + (this.foto && f.fondo < 0 ? `${_sl("Zoom", "foto.zoom", Math.round(f.zoom * 100), 100, 600, _TXT.zoom)}${_sl("Straighten", "foto.fino", f.fino, -20, 20, _TXT.fino)}<p class="g pis">Drag the photo to frame it. The mouse wheel zooms.</p>` : `<p class="g pis">Pick a color background below, or choose a photo.</p>`)
   if (u === "Effects") h += (f.efecto === "Original" ? "" : `<div class="ti">${f.efecto}<button data-a="sin">Remove</button></div>${_sl("Amount", "foto.cant", f.cant, 0, 100, _TXT.cant)}${CON_TINTA.includes(f.efecto) ? `<div class="mu">${TINTAS.map((c, i) => `<button data-p="${i}" class="${f.tinta === i ? "on" : ""}" style="background:${css(c)}" aria-label="Colors ${i + 1}"></button>`).join("")}</div>` : ""}`)
@@ -147,7 +173,8 @@ E.panel = function () {
     <div class="ti">Extras</div>${_ef("Vignette", "foto.vin", f.vin)}${_ef("Light leak", "foto.fuga", f.fuga)}${_ef("Blur edges", "foto.desenf", f.desenf)}${_ef("Grain", "foto.grano", f.grano)}${_ef("Stripes", "foto.rayas", f.rayas)}${_ef("Simplify", "foto.simple", f.simple)}<p class="g pis">Simplify removes fine texture, which is hard to receive when signals are weak.</p>`
   if (u === "Frame") h += `<div class="ti">Frame</div>` + (m.n === "None" ? `<p class="g pis">Pick a frame below.</p>` : `${_sl("Size", "marco.v", m.v, 0, 100)}<div class="dosc">Color<input type="color" data-v="marco.c" value="${m.c}">${MARCO_C[m.n]?.[1] ? `and<input type="color" data-v="marco.c2" value="${m.c2}">` : ""}</div>`)
   if (u === "Templates") h += `<div class="ti">Your designs</div><p class="g pis">Save this design to use it again, with its photo. The other templates keep your photo and change the style.</p>`
-  pon($("#dis"), h)
+  const v = $("#dis .ent"), foco = v && document.activeElement === v, sitio = v && [v.selectionStart, v.selectionEnd]; pon($("#dis"), h); const n = $("#dis .ent")
+  if (n && n !== v) { const m = this.mar; if (m) n.setSelectionRange(m.a, m.z); else if (foco) n.setSelectionRange(...sitio); if (foco) n.focus({ preventScroll: true }) }
 }
 const _ruta = (r, k) => { const v = r.split("."), o = v[0] === "foto" ? E.e.foto : v[0] === "marco" ? E.e.marco : v[0] === "suya" ? E.e.suya : k; if (["foto", "marco", "suya"].includes(v[0])) v.shift(); return v.length > 1 ? [o[v[0]], +v[1]] : [o, v[0]] }
 let _grupo = "", _tg = 0; const _suelta = () => { _grupo = "" }, _junta = n => { const j = _grupo === n && Date.now() - _tg < 900; _grupo = n; _tg = Date.now(); return j }
@@ -155,30 +182,37 @@ $("#dis").addEventListener("input", ev => {
   const i = ev.target, r = i.dataset.v; if (!r) { if (i.dataset.on) { E.cambio(() => { const [o, n] = _ruta(i.dataset.on + ".0", E.capa); o[n] = i.checked ? 1 : 0 }); E.panel() } return }
   const junto = _junta(r); let v = i.type === "range" ? +i.value : i.value; if (r === "foto.zoom") v /= 100
   E.cambio(() => {
+    if (r === "t") { E.marca(); E.escribe(E.capa, v); return E.escrito(E.capa) } if (["f", "w", "an", "sp", "tam", "c", "c2"].includes(r)) return E.pon(r, v)
     const [o, n] = _ruta(r, E.capa); if (r === "foto.zoom") { o.x *= v / o.zoom; o.y *= v / o.zoom } o[n] = v
     if (Array.isArray(o) && !o[0]) { o[0] = 1; const d = i.closest(".ef"); d.classList.remove("no2"); d.querySelector("[data-on]").checked = true }        // mover su mando enciende el efecto
   }, junto)
   if (i.type === "range") { i.style.setProperty("--p", (i.value - i.min) / (i.max - i.min) * 100 + "%"); const s = i.nextElementSibling, n = r.split(".").at(-1); if (s?.tagName === "SPAN") s.textContent = (r === "suya.tam" ? v => v + "%" : _TXT[n] || (+i.min < 0 && r.startsWith("foto") ? _mas : String))(+i.value) }
   if (r === "f") i.style.fontFamily = `"${v}"`
-  if (r === "t") { const c = $("#dis .ca.on p"); if (c) c.textContent = E.dice(v).trim() || v || "Empty text" }
+  if (r === "t") { const c = $("#dis .ca.on p"); if (c) c.textContent = E.dice(E.capa).trim() || v || "Empty text" }
   $("#dis")._h = null
+  if (r === "t") { i.rows = Math.min(6, v.split("\n").length); if (!ev.isComposing && (!$("#dis .alin") === v.includes("\n") || $("#dis .mar"))) E.panel() }
 })
+{                                                                              // lo que se selecciona en la casilla del texto es a lo que se aplican los mandos
+  const mira = () => { const i = $("#dis .ent"); if (!i || document.activeElement !== i) return; const m = E.mar, a = i.selectionStart, z = i.selectionEnd; if (a === z ? !m : m && m.a === a && m.z === z) return; E.marca(a, z); E.panel(); E.pinta() }
+  addEventListener("pointerup", () => setTimeout(mira)); $("#dis").addEventListener("keyup", mira)
+}
 $("#dis").addEventListener("change", ev => { _suelta(); if (ev.target.type === "color" || ev.target.tagName === "SELECT") E.panel(); E.tiraFoto(ev.target.dataset.v) })
 $("#dis").addEventListener("click", ev => {
-  const b = ev.target.closest("button"), c = ev.target.closest(".ca"), k = E.capa; if (ev.target.matches("input,select")) return
+  const b = ev.target.closest("button"), c = ev.target.closest(".ca"), k = E.capa; if (ev.target.matches("input,select,textarea")) return
   if (b) {
     const d = b.dataset; _suelta()
     if (d.q === "suya") return E.quitaSuya()
     if (d.q) return E.borra(+d.q)
     if (d.e) E.cambio(e => e.suya.esq = +d.e)
-    if (d.rel) E.cambio(() => k.rel = d.rel); if (d.c) E.cambio(() => k.c = d.c); if (d.g) E.cambio(() => k.g = +d.g); if (d.p) { E.cambio(() => E.e.foto.tinta = +d.p); E.tira() }
-    if (d.k) { const i = $("#dis .ent"), a = i.selectionStart ?? k.t.length, z = i.selectionEnd ?? a; E.cambio(() => k.t = (k.t.slice(0, a) + d.k + k.t.slice(z)).slice(0, 60)); E.panel(); const n = $("#dis .ent"); n.focus(); n.setSelectionRange(a + d.k.length, a + d.k.length); return }
+    if (d.rel) E.cambio(() => E.pon("rel", d.rel)); if (d.c) E.cambio(() => E.pon("c", d.c)); if (d.g) E.cambio(() => E.pon("g", +d.g)); if (d.p) { E.cambio(() => E.e.foto.tinta = +d.p); E.tira() }
+    if (d.al) E.cambio(() => k.al = d.al); if (d.a === "todo") { E.marca(); E.pinta() }
+    if (d.k) { const i = $("#dis .ent"), a = i.selectionStart ?? k.t.length, z = i.selectionEnd ?? a; E.marca(); E.cambio(() => E.escribe(k, (k.t.slice(0, a) + d.k + k.t.slice(z)).slice(0, 200))); E.panel(); const n = $("#dis .ent"); n.focus(); n.setSelectionRange(a + d.k.length, a + d.k.length); return }
     switch (d.a) {
       case "mas": return E.nueva()
       case "dobla": return E.dobla()
       case "cabe": return E.cabe()
-      case "negra": E.cambio(() => k.w = k.w >= 600 ? 400 : 700); break
-      case "cursiva": E.cambio(() => k.it = k.it ? 0 : 1); break
+      case "negra": E.cambio(() => E.pon("w", E.como().w >= 600 ? 400 : 700)); break
+      case "cursiva": E.cambio(() => E.pon("it", E.como().it ? 0 : 1)); break
       case "foto": return $("#fich").click()
       case "gira": E.cambio(e => { e.foto.giro = (e.foto.giro + 90) % 360; e.foto.x = e.foto.y = 0 }); return E.todo()
       case "espejo": E.cambio(e => e.foto.espejo = e.foto.espejo ? 0 : 1); return E.todo()
@@ -216,7 +250,7 @@ E.tira = function () {
     if (u === "Templates") {
       if (this.hay) v.push(caja("Save this design", Object.assign(document.createElement("p"), { textContent: "+" }), { s: 1 }))
       for (const d of this.disenos) { const i = new Image(); i.src = `/d/${d.id}.png`; const e = caja(d.nombre, i, { id: d.id, t: d.nombre }); e.insertAdjacentHTML("beforeend", `<button data-x="${d.id}" aria-label="Remove design" title="Remove design">×</button>`); v.push(e) }
-      const antes = [this.e, this.foto]; for (const n in PLANTILLAS) { const d = PLANTILLAS[n], q = this.pone(d); if (!(d.foto?.fondo >= 0)) for (const z of ["zoom", "x", "y", "giro", "fino", "espejo"]) q.foto[z] = f[z]; if (!this.foto && q.foto.fondo < 0) q.foto.fondo = Math.max(0, f.fondo); this.e = q; const c = nuevo(W, H), g = c.getContext("2d"), z = nuevo(200, 150), y = z.getContext("2d"); g.drawImage(aplicaFoto(this.base(), q.foto), 0, 0); g.save(); MARCOS[q.marco.n](g, q.marco.v / 100, q.marco.c, q.marco.c2); g.restore(); for (const w of q.capas) ponTexto(g, this.ve(w), this.dice(w.t)); y.imageSmoothingQuality = "high"; y.drawImage(c, 0, 0, 200, 150); this.e = antes[0]; v.push(caja(n, z)) }
+      const antes = [this.e, this.foto]; for (const n in PLANTILLAS) { const d = PLANTILLAS[n], q = this.pone(d); if (!(d.foto?.fondo >= 0)) for (const z of ["zoom", "x", "y", "giro", "fino", "espejo"]) q.foto[z] = f[z]; if (!this.foto && q.foto.fondo < 0) q.foto.fondo = Math.max(0, f.fondo); this.e = q; const c = nuevo(W, H), g = c.getContext("2d"), z = nuevo(200, 150), y = z.getContext("2d"); g.drawImage(aplicaFoto(this.base(), q.foto), 0, 0); g.save(); MARCOS[q.marco.n](g, q.marco.v / 100, q.marco.c, q.marco.c2); g.restore(); for (const w of q.capas) ponTexto(g, this.ve(w), this.rico(w)); y.imageSmoothingQuality = "high"; y.drawImage(c, 0, 0, 200, 150); this.e = antes[0]; v.push(caja(n, z)) }
     }
     T.replaceChildren(...v)
   }
@@ -241,16 +275,26 @@ $("#est").onclick = async ev => {
   const cual = p => { if (E.util === "Text" && E.capa && toca(p, E.capa)) return E.sel; let i = E.e.capas.length - 1; while (i >= 0 && !toca(p, E.e.capas[i])) i--; return i }
   const foto = () => E.util === "Photo" && E.foto && E.e.foto.fondo < 0
   const suya = p => { const s = E.e.suya; if (!s || E.util === "Text" && E.capa && toca(p, E.capa)) return false; const { w, h, b } = E.sitio(); return Math.abs(p[0] - s.x) < w / 2 + b && Math.abs(p[1] - s.y) < h / 2 + b }
+  const letra = p => {                                                        // las letras del texto que hay bajo el raton
+    const k = E.ve(E.capa), r = E.rico(E.capa), [x, y] = local(p, k); let m = null, d = 1e9; for (const c of sitios(k, r)) { const q = Math.hypot(x - c.x, 3 * (y - c.y + (c.al - c.ba) / 2)); if (q < d && r.de[c.i]) { d = q; m = r.de[c.i] } } return m
+  }
+  const palabra = ([a, z], t) => { while (a > 0 && /\S/.test(t[a - 1]) && /\S/.test(t[a])) a--; while (z < t.length && /\S/.test(t[z]) && /\S/.test(t[z - 1])) z++; return [a, z] }
+  let ultimo = [0, -99, -99, -1]
   hoja.onpointerdown = ev => {
     if (ev.button || !E.hay || ev.target.closest("#foto")) return; const p = pos(ev), asa = ev.target.dataset?.h, k = E.capa; hoja.setPointerCapture(ev.pointerId); l.focus()
     if (foto()) { a = { que: "foto", p, x: E.e.foto.x, y: E.e.foto.y }; return }
     if (E.util === "Theirs" && asa || suya(p)) { const s = E.e.suya; if (E.util !== "Theirs") { E.util = "Theirs"; E.elige() } a = { que: asa ? "stam" : "smueve", p, k: { ...s }, d: Math.hypot(p[0] - s.x, p[1] - s.y) }; return }
     if (asa) { const v = { ...E.ve(k) }; a = { que: asa, p, k: v, d: Math.hypot(p[0] - v.x, p[1] - v.y), lx: Math.abs(local(p, v)[0]) }; return }
     const i = cual(p), antes = E.sel + E.util; E.sel = i; if (i >= 0) E.util = "Text"
-    if (antes !== E.sel + E.util) E.elige(); if (i >= 0) a = { que: "mueve", p, k: { ...E.ve(E.capa) } }
+    const doble = i >= 0 && i === ultimo[3] && ev.timeStamp - ultimo[0] < 420 && Math.hypot(ev.clientX - ultimo[1], ev.clientY - ultimo[2]) < 6; ultimo = [ev.timeStamp, ev.clientX, ev.clientY, i]
+    if (antes !== E.sel + E.util) E.elige()
+    if (doble) { const q = letra(p); if (q) { const m = palabra(q, E.capa.t); E.marca(...m); E.panel(); E.pinta(); a = { que: "marca", m } } return }
+    if (E.mar) { E.marca(); E.panel(); E.pinta() }
+    if (i >= 0) a = { que: "mueve", p, k: { ...E.ve(E.capa) } }
   }
   hoja.onpointermove = ev => {
     const p = pos(ev); if (!a) { hoja.style.cursor = !E.hay ? "" : foto() ? "grab" : suya(p) || cual(p) >= 0 ? "move" : ""; return }
+    if (a.que === "marca") { const q = letra(p); if (q) { E.marca(Math.min(a.m[0], q[0]), Math.max(a.m[1], q[1])); E.pinta() } return }
     const dx = p[0] - a.p[0], dy = p[1] - a.p[1], k = E.capa; if (!a.ya) { if (Math.hypot(dx, dy) < 2) return; a.ya = true; E.apunta() } E.guia = null
     if (a.que === "foto") { E.e.foto.x = a.x + dx; E.e.foto.y = a.y + dy }
     else if (a.que === "smueve") {                                            // cerca de una esquina se queda en ella
@@ -263,13 +307,12 @@ $("#est").onclick = async ev => {
     else { let g = Math.atan2(p[1] - a.k.y, p[0] - a.k.x) * 180 / Math.PI - Math.atan2(a.p[1] - a.k.y, a.p[0] - a.k.x) * 180 / Math.PI + a.k.rot; g = Math.round((g + 540) % 360 - 180); for (const q of [-180, -90, 0, 90, 180]) if (!ev.altKey && Math.abs(g - q) < 4) g = q; k.rot = g }
     E.pinta()
   }
-  hoja.onpointerup = hoja.onpointercancel = () => { if (!a) return; if (a.ya) { E.guia = null; E.todo() } a = null }
-  hoja.ondblclick = () => { const i = $("#dis .ent"); if (i) { i.focus(); i.select() } }
+  hoja.onpointerup = hoja.onpointercancel = () => { if (!a) return; if (a.que === "marca") E.panel(); if (a.ya) { E.guia = null; E.todo() } a = null }
   hoja.addEventListener("wheel", ev => { if (!E.hay) return; const k = E.capa; if (foto()) { ev.preventDefault(); const j = _junta("rueda"); E.cambio(e => { const f = e.foto, z = f.zoom; f.zoom = Math.max(1, Math.min(6, z * Math.exp(-ev.deltaY / 900))); f.x *= f.zoom / z; f.y *= f.zoom / z }, j); E.panel() } else if (E.util === "Theirs" && E.e.suya) { ev.preventDefault(); const j = _junta("rueda"); E.cambio(e => e.suya.tam = Math.round(Math.max(12, Math.min(60, e.suya.tam - Math.sign(ev.deltaY)))), j); E.panel() } else if (E.util === "Text" && k && toca(pos(ev), k)) { ev.preventDefault(); const j = _junta("rueda"); E.cambio(() => k.tam = Math.round(Math.max(10, Math.min(260, E.ve(k).tam * Math.exp(-ev.deltaY / 1500)))), j); E.panel() } }, { passive: false })
   l.onkeydown = ev => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key], k = E.util === "Text" && E.capa, s = E.util === "Theirs" && E.e.suya
     if (s) { if (d) { ev.preventDefault(); const n = ev.shiftKey ? 10 : 1; E.cambio(() => { s.esq = -1; s.x += d[0] * n; s.y += d[1] * n }, _junta("teclas")); E.panel() } else if (ev.key === "Delete") E.quitaSuya(); else if (ev.key === "Escape") { E.util = "Text"; E.sel = -1; E.elige() } return }
     if (!k) return
-    if (d) { ev.preventDefault(); const n = ev.shiftKey ? 10 : 1; E.cambio(() => { const v = E.ve(k); k.x = Math.max(0, Math.min(W, v.x + d[0] * n)); k.y = Math.max(0, Math.min(H, v.y + d[1] * n)) }, _junta("teclas")); E.barra() } else if (ev.key === "Delete") E.borra(); else if (ev.key === "Escape") { E.sel = -1; E.elige() }
+    if (d) { ev.preventDefault(); const n = ev.shiftKey ? 10 : 1; E.cambio(() => { const v = E.ve(k); k.x = Math.max(0, Math.min(W, v.x + d[0] * n)); k.y = Math.max(0, Math.min(H, v.y + d[1] * n)) }, _junta("teclas")); E.barra() } else if (ev.key === "Delete") E.borra(); else if (ev.key === "Escape") { if (E.mar) E.marca(); else E.sel = -1; E.elige() }
   }
 }

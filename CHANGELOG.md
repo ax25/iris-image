@@ -3,7 +3,9 @@
 ## Next version
 
 - **Preview**, in Transmit: how the picture would arrive in IRIS-30s and in IRIS-60s with a perfect signal, to compare with the original.
-- The log shows the newest at the top.
+- The log shows the newest at the top, and what you send appears as soon as it starts: Transmitting, and Cancelled if you stop it.
+- Texts with several lines, aligned left, center or right. Select part of a text with the mouse to change only its font, size, weight, spacing or color.
+- Fixed: a CQ typed while replying turned into the callsign of the other station, which also stayed after the reply had been sent.
 
 ## 0.2.0
 
