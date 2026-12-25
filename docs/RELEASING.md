@@ -1,7 +1,7 @@
 # Publishing a new version
 
 1. Add a section `## x.y.z` at the top of `CHANGELOG.md`. It becomes the release notes.
-2. Run `python instalador/publica.py x.y.z`.
+2. Run `python installer/publica.py x.y.z`.
 
 The script writes the number in `iris/version.py`, commits, tags `vx.y.z` and pushes. GitHub Actions then builds the installer, tries the packaged program and publishes the release. Installed copies see it within six hours.
 

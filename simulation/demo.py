@@ -2,8 +2,8 @@ import wave,numpy as np
 from multiprocessing import Pool
 from PIL import Image,ImageDraw,ImageFont
 from iris import modem
-from simulacion import canal,martin
-from simulacion.compara import psnr
+from simulation import canal,martin
+from simulation.compara import psnr
 fo=lambda n:ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf",n)
 def carta(call="N0CALL"):
     o=Image.open("C:/Windows/Web/Wallpaper/ThemeC/img29.jpg").convert("RGB").resize((640,480),Image.LANCZOS); d=ImageDraw.Draw(o)

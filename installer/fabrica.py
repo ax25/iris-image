@@ -1,4 +1,4 @@
-"""Fabrica el instalador de la version que diga iris/version.py:  python instalador/fabrica.py   ->  dist/IRIS-IMAGE-Setup-x.y.z.exe"""
+"""Fabrica el instalador de la version que diga iris/version.py:  python installer/fabrica.py   ->  dist/IRIS-IMAGE-Setup-x.y.z.exe"""
 import importlib.metadata as im
 import json
 import os
@@ -22,7 +22,7 @@ with open("THIRD_PARTY.txt", "w", encoding="utf8", newline="\n") as f:
             if p.name.upper().startswith(("LICEN", "COPYING", "NOTICE")):
                 f.write("\n" + p.locate().read_text(encoding="utf8", errors="replace"))
 shutil.rmtree(os.path.join("dist", "IRIS IMAGE"), ignore_errors=True)
-subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", os.path.join("instalador", "iris.spec")], check=True)
+subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--log-level", "WARN", os.path.join("installer", "iris.spec")], check=True)
 
 # el programa empaquetado, de verdad: una imagen por el modem, en otro proceso
 r = os.path.join(tempfile.mkdtemp(), "check.json")
@@ -36,6 +36,6 @@ if (d["version"], d["call"], (d["ficha"] or {}).get("num")) != (VERSION, "N0CALL
 iscc = next((p for p in (shutil.which("ISCC"), *(os.path.join(os.environ.get(v, ""), *c, "Inno Setup 6", "ISCC.exe") for v, c in (("LOCALAPPDATA", ("Programs",)), ("ProgramFiles(x86)", ()), ("ProgramFiles", ())))) if p and os.path.exists(p)), None)
 if not iscc:
     sys.exit("Falta Inno Setup 6")
-subprocess.run([iscc, "/Q", f"/DVersion={VERSION}", os.path.join("instalador", "iris.iss")], check=True)
+subprocess.run([iscc, "/Q", f"/DVersion={VERSION}", os.path.join("installer", "iris.iss")], check=True)
 s = os.path.join("dist", f"IRIS-IMAGE-Setup-{VERSION}.exe")
 print(s, round(os.path.getsize(s) / 1e6, 1), "MB")

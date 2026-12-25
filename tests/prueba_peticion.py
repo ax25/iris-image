@@ -1,7 +1,7 @@
-"""Umbral de la peticion corta en canales simulados y falsas alarmas. python -m pruebas.prueba_peticion"""
+"""Umbral de la peticion corta en canales simulados y falsas alarmas. python -m tests.prueba_peticion"""
 import numpy as np
 from iris import peticion as p
-from simulacion import canal
+from simulation import canal
 from multiprocessing import Pool
 from iris.modem import FS
 X = None

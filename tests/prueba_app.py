@@ -1,15 +1,15 @@
 """Pruebas de la aplicacion, con un Thetis falso y sin sonar ni emitir nada.
-python -m pruebas.prueba_app            todas        python -m pruebas.prueba_app Recepcion   un grupo
-python -m pruebas.prueba_app ventana    la ventana en el navegador (puerto 47831), con lo mismo falso"""
+python -m tests.prueba_app            todas        python -m tests.prueba_app Recepcion   un grupo
+python -m tests.prueba_app ventana    la ventana en el navegador (puerto 47831), con lo mismo falso"""
 import base64, importlib.machinery, importlib.util, io, json, os, sys, tempfile, threading, time, unittest, wave
 import numpy as np
 from PIL import Image
 AQUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from iris import motor, equipo, aviso
-from simulacion import canal
+from simulation import canal
 def app():
     l = importlib.machinery.SourceFileLoader("app_hf", os.path.join(AQUI, "app.pyw")); m = importlib.util.module_from_spec(importlib.util.spec_from_loader("app_hf", l)); l.exec_module(m); return m
-from pruebas.fotos_prueba import imagen
+from tests.fotos_prueba import imagen
 def foto(): return imagen("montana")
 def url(a=None):
     b = io.BytesIO(); Image.fromarray(foto() if a is None else a).save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()

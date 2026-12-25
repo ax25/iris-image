@@ -1,9 +1,9 @@
 import sys,numpy as np
 from multiprocessing import Pool
-from simulacion.demo import carta
-from simulacion.compara import psnr
+from simulation.demo import carta
+from simulation.compara import psnr
 from iris import aviso,modem,ficha
-from simulacion import canal
+from simulation import canal
 F=dict(destino="CQ",locator="JN11bk",rsv=595,hora="2026-12-24 09:58",watts=100,ref="EA3/BC-001",snr=12,pide="PSE HD",num=17,nombre="Íñigo")   # datos inventados
 ESP=dict(destino="CQ",locator="JN11bk",rsv="595",hora="2026-12-24 09:58",watts=100.0,ref="EA3/BC-001",snr=12,pide="PSE HD",num=17,nombre="Íñigo")
 C=((60,-3,0),(60,5,0),(60,5,30),(60,5,45),(30,0,0)); TX={}; NK=8

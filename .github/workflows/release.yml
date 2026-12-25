@@ -21,13 +21,13 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - name: Release notes
-        run: python instalador/publica.py "${GITHUB_REF_NAME#v}" --notas > notes.md
+        run: python installer/publica.py "${GITHUB_REF_NAME#v}" --notas > notes.md
       - name: Tests
-        run: python -m pruebas.prueba_app Registro Actualizar
+        run: python -m tests.prueba_app Registro Actualizar
       - name: Inno Setup
         run: test -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" || choco install innosetup -y --no-progress
       - name: Build
-        run: python instalador/fabrica.py
+        run: python installer/fabrica.py
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

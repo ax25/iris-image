@@ -1,4 +1,4 @@
-"""IRIS IMAGE: disenar, emitir y recibir imagenes por radio. La ventana es web/ y esto le da los datos. Ver LEEME.md."""
+"""IRIS IMAGE: disenar, emitir y recibir imagenes por radio. La ventana es web/ y esto le da los datos. Ver docs/USER_GUIDE.md."""
 import base64
 import ctypes
 import functools

@@ -1,4 +1,4 @@
-"""Publica una version nueva:  python instalador/publica.py 0.2.1     (antes, sus novedades en CHANGELOG.md)"""
+"""Publica una version nueva:  python installer/publica.py 0.2.1     (antes, sus novedades en CHANGELOG.md)"""
 import os
 import re
 import subprocess

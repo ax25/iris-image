@@ -51,7 +51,7 @@ It is **not compatible** with SSTV programs such as MMSSTV, QSSTV or EasyPal: bo
 3. On the radio: **USB**, a transmit filter from 250 to 2750 Hz, and no compressor or equaliser.
 4. Press **Receive** and listen, or choose a photo in **Transmit** and call CQ.
 
-The [user guide](docs/USER_GUIDE.md) explains everything. Guía en español: [LEEME.md](LEEME.md).
+The [user guide](docs/USER_GUIDE.md) explains everything.
 
 There is no agreed calling frequency yet. Follow your band plan, stay within the segments for wide modes (2.7 kHz), listen first, and do not cover SSTV contacts in progress.
 
@@ -78,15 +78,15 @@ pip install -r requirements.txt
 python app.pyw
 ```
 
-`python -m pruebas.prueba_app` runs the tests with fake radios and never transmits (it needs `requirements-dev.txt`). `python instalador/fabrica.py` builds the installer. The comments in the code are in Spanish.
+Run everything from the root folder. Settings, pictures and designs go to `datos/`, and the program does not update itself. The comments and file names in the code are in Spanish.
 
 | Folder | What is in it |
 |---|---|
-| `app.pyw`, `web/` | the window |
-| `iris/` | the signal, sound, radio control and updates |
-| `pruebas/` | tests |
-| `simulacion/` | simulated HF channels and the comparison with Martin M1 |
-| `instalador/` | how the installer is built and released |
+| `app.pyw`, `web/` | the window: `app.js` log and replies, `editor.js` editor, `efectos.js` styles, effects and frames |
+| `iris/` | the program: `modem.py`, `ficha.py`, `aviso.py`, `peticion.py` and `limpieza.py`, the signal; `motor.py`, sound, receiver, transmitter and log; `equipo.py`, radio control; `actualiza.py` and `version.py`, updates |
+| `tests/` | `python -m tests.prueba_app` runs the tests with fake radios and never transmits (it needs `requirements-dev.txt`); add `ventana` to open the interface in the browser |
+| `simulation/` | simulated HF channels and the comparison with Martin M1: `python -m simulation.compara 60` |
+| `installer/` | `python installer/fabrica.py` builds the installer; `publica.py` releases it |
 | `docs/` | user guide, signal format and how to release |
 
 ## Licence

@@ -1,4 +1,4 @@
-# PyInstaller: el programa en una carpeta, sin consola.  pyinstaller instalador/iris.spec
+# PyInstaller: el programa en una carpeta, sin consola.  pyinstaller installer/iris.spec
 import os, sys
 RAIZ = os.path.dirname(SPECPATH)
 sys.path.insert(0, RAIZ)
